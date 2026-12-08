@@ -33,11 +33,8 @@ import {
 } from "@/components/chat/preview-resize-handle";
 
 import { DashboardHeaderActions, DashboardHeaderSiteMenu } from "@/components/chat/dashboard-header-actions";
-import { SitePagesTree } from "@/components/data-visualization/file-tree";
-import { BlogPostEditor } from "@/components/chat/blog-post-editor";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { FilePlus2 } from "lucide-react";
+
 import Link from "next/link";
 
 import { useDataStream } from "@/components/data-stream-provider";
@@ -845,12 +842,6 @@ export function Chat(
 								<DialogDescription className="sr-only">
 									The pages of {repoName}. Add a page, or open one in the preview.
 								</DialogDescription>
-								{pagesDialog !== null && (
-									<SitePagesTree
-										editor={{ onOpenPage: openPageInPreview, startWithNewPage: pagesDialog === "new" }}
-										repoName={repoName}
-									/>
-								)}
 							</DialogContent>
 						</Dialog>
 					)}
@@ -977,23 +968,6 @@ export function Chat(
 							{/* Covers the preview during a drag, so the iframe cannot take the mouse */}
 							{isResizingPreview && (
 								<div className="absolute inset-0 z-10 cursor-col-resize" />
-							)}
-
-							{/* "Edit post", while the preview is on a blog post: opens
-							    the post form on it. A save reloads the preview on the
-							    post and refreshes the undo arrows. */}
-							{repoName && (
-								<BlogPostEditor
-									hidden={reactGrabActive || seoMode || sectionsMode || isResizingPreview}
-									onPostChange={setPreviewPost}
-									openRequest={editPostRequest}
-									onSaved={(path) => {
-										setPreviewPath(path);
-										setPreviewPathToken((token) => token + 1);
-										mutate(siteHistoryKey(repoName));
-									}}
-									repoName={repoName}
-								/>
 							)}
 
 							<div className="flex-1 min-h-0 relative overflow-y-auto bg-background dark:bg-muted">

@@ -6,8 +6,6 @@ import { auth } from "@/lib/auth/auth";
 import { isAdmin } from "@/lib/auth/admin";
 import { userOwnsRepo } from "@/lib/db/queries";
 import { ChatHistoryPanel } from "@/components/chat-selection/chat-history-panel";
-import { GoogleTagDialog } from "@/components/tracking/google-tag-dialog";
-import { SitePagesTree } from "@/components/data-visualization/file-tree";
 import { Button } from "@/components/ui/button";
 import { PlusIcon } from "@/components/icons";
 
@@ -79,9 +77,6 @@ export default async function Page({
 
 				<div className="flex flex-wrap items-center gap-2">
 
-					{/* Google tags and Search Console verification. Sites not set up for them say so in the dialog this opens. */}
-					<GoogleTagDialog repoName={repoName} />
-
 					{/* Every page's title and description. Sites not set up for it say so on the page this opens. */}
 					<Button asChild variant="outline" data-testid="site-seo-button">
 						<Link href={`/dashboard/seo?site=${encodeURIComponent(repoName)}`}>
@@ -138,15 +133,6 @@ export default async function Page({
 						user={session?.user} 
 						repoName={repoName} 
 					/>
-				</div>
-
-
-				<div className="
-					min-w-0
-					"
-				>
-					{/* The site's own pages (no blog posts or archives), read from its working copy */}
-					<SitePagesTree repoName={repoName} />
 				</div>
 
 

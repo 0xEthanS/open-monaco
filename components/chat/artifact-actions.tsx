@@ -20,23 +20,12 @@ import useSWR from "swr";
 import { CopyIcon, CrossIcon, RedoIcon, UndoIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { ChangesDialog } from "@/components/chat/changes-dialog";
-import { PageSeoDialog } from "@/components/chat/page-seo-dialog";
 import { PAGE_TOOLS, type PageTool } from "@/components/chat/page-tools";
 import { VersionHistoryDialog } from "@/components/chat/version-history-dialog";
-import type { UIArtifact } from "@/hooks/use-artifact";
 import { cn, fetcher } from "@/lib/utils";
 import { HARNESS_RUN_FEE_CREDITS } from "@/lib/credits";
 import { useRunStatus } from "@/hooks/use-run-status";
 import { useSiteHistory } from "@/hooks/use-site-history";
-
-
-
-
-
-import { deployAction, publishAction } from "@/services/ci-cd/actions";
-import { FILES } from "@/services/ci-cd/files";
-const fileName = "pokemon-website";
-
 
 
 
@@ -447,53 +436,11 @@ function PureArtifactActions({
 					</HoverCardContent>
 				</HoverCard>
 			)}
-			{/* The tooltip this replaced
-			
-			{isWebMode && (
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<button
-							className={cn(
-								actionButtonClass,
-								"px-2.5 py-1.5",
-								reactGrabActive &&
-									"bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
-							)}
-							onClick={() => setReactGrabActive(!reactGrabActive)}
-							style={{ transitionTimingFunction: "var(--ease-out)" }}
-							type="button"
-						>
-							<MousePointer className="size-3.5" />
-							Point at something
-						</button>
-					</TooltipTrigger>
-
-					<TooltipContent className="text-xs" side="bottom">
-						{reactGrabActive
-							? "Now click a part of your site, or click here to cancel"
-							: "Click a part of your site to show the assistant what to change"}
-					</TooltipContent>
-				</Tooltip>
-			)}
-			*/}
 
 
 
 
-			{/* SEO: the title tag and meta description of the page in the
-			    preview, the parts of a page's SEO that are not on the page to
-			    click. Saving is a direct edit, so the undo button is refreshed. */}
-			{isWebMode && repoName && (
-				<PageSeoDialog
-					className={cn(actionButtonClass, "px-2.5 py-1.5")}
-					disabled={siteBusy}
-					onSaved={() => {
-						refreshHistory();
-						refreshRunStatus();
-					}}
-					repoName={repoName}
-				/>
-			)}
+
 
 
 
