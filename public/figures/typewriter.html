@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typewriter</title>
+<script>/* ?mode=night | day | system sets the theme before first paint (no flash) */
+(function () {
+  var m = new URLSearchParams(location.search).get('mode');
+  if (m === 'night') document.documentElement.dataset.theme = 'dark';
+  else if (m === 'day') document.documentElement.dataset.theme = 'light';
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap">
+<style>
+  /* Figure only: the stage fills the frame edge to edge, no gallery chrome. */
+  :root {
+    color-scheme: dark;
+    --bg:#24221f; --panel:#2a2825;
+    --line:#5a5650; --detail:#3f3c38; --body:#2d2b28; --deck:#34312d;
+    --ink:#a29d94; --ink-hi:#f1eee8;
+    --glass:#1e1c1a; --recess:#201e1c;
+    --accent:#ff7a1a; --accent-hi:#ffb070;
+    --accent-dim:color-mix(in srgb, #ff7a1a 12%, transparent);
+    --glass-on:color-mix(in srgb, #ff7a1a 12%, #1e1c1a);
+    --mono:"DM Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg:#e9eaea; --panel:#f6f6f5;
+    --line:#8e9397; --detail:#c3c6c8; --body:#ececeb; --deck:#f3f3f2;
+    --ink:#6a6f73; --ink-hi:#16181a;
+    --glass:#dcdede; --recess:#e2e4e4;
+    --glass-on:color-mix(in srgb, #ff7a1a 12%, #eef0f0);
+  } }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg:#e9eaea; --panel:#f6f6f5;
+    --line:#8e9397; --detail:#c3c6c8; --body:#ececeb; --deck:#f3f3f2;
+    --ink:#6a6f73; --ink-hi:#16181a;
+    --glass:#dcdede; --recess:#e2e4e4;
+    --glass-on:color-mix(in srgb, #ff7a1a 12%, #eef0f0);
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--mono); overflow:hidden; }
+  #stageHolder { width:100%; height:100%; transition:background .5s;
+    background:radial-gradient(ellipse 50% 45% at 50% 52%, transparent, transparent); }
+  #stageHolder.glow { background:radial-gradient(ellipse 50% 45% at 50% 52%, var(--accent-dim), transparent 72%); }
+  #stage { width:100%; height:100%; display:block; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  #stage:focus { outline:none; }
+  #stage:focus-visible { outline:1px dashed var(--line); outline-offset:-6px; border-radius:8px; }
+  .fx { position:absolute; width:0; height:0; overflow:hidden; }
+
+  /* ---------- figure vocabulary ---------- */
+  #stage text { font-family:var(--mono); }
+  .face { fill:var(--body); stroke:var(--line); stroke-width:1; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+  .face.top { fill:var(--deck); }
+  .detail { fill:none; stroke:var(--detail); stroke-width:1; vector-effect:non-scaling-stroke; }
+  .label { fill:var(--ink); font-family:var(--mono); }
+  .glass { fill:var(--glass); transition:fill .3s, stroke .3s; }
+  .glass.hot { fill:var(--glass-on); stroke:var(--accent); }
+  .halo { fill:var(--accent); opacity:0; transition:opacity .4s; }
+  .halo.hot { opacity:.22; }
+  .scr { fill:var(--accent-hi); font-family:var(--mono); }
+  .scr-accent { fill:var(--accent); }
+  .led { fill:var(--detail); transition:fill .2s; }
+  .led.hot { fill:var(--accent); }
+  .wire { fill:none; stroke:var(--line); stroke-width:1; vector-effect:non-scaling-stroke; stroke-linecap:round; stroke-linejoin:round; transition:stroke .4s; }
+  .wire.hot { stroke:var(--accent); }
+  .press { cursor:pointer; transition:transform 60ms ease-out; }
+  .press.down { transform:translateY(3px); }
+  .press .face { transition:fill .6s ease-out, stroke .6s ease-out; }
+  .press.lit .face { fill:var(--accent); stroke:var(--accent-hi); transition:none; }
+  .press.lit .face.top { fill:var(--accent-hi); }
+  .press.lit { filter:url(#glow); }
+  .press:hover .face.top { stroke:var(--ink); }
+
+  /* typewriter */
+  .tw-paper { fill:var(--deck); }
+  .tw-ch { font:10px ui-monospace, Menlo, Consolas, monospace; fill:var(--ink-hi); text-anchor:middle; transition:fill .6s; }
+  .tw-ch.fresh { fill:var(--accent-hi); transition:none; }
+  .tw-key-lbl { font-size:8px; text-anchor:middle; }
+  .tw-glass-txt { font:9px ui-monospace, Menlo, monospace; }
+  #tw-car { transition:transform .07s ease-out; }
+  #tw-car.ret { transition:transform .45s cubic-bezier(.3,.7,.2,1); }
+
+  @media (prefers-reduced-motion:reduce) {
+    .press, .glass, .halo, .press .face, .wire, #tw-car, #tw-car.ret { transition:none; }
+  }
+
+  /* light theme: no ambient glow */
+  :root[data-theme="light"] .halo { display:none !important; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .halo { display:none !important; } }
+</style>
+</head>
+<body>
+<svg class="fx" aria-hidden="true">
+  <defs>
+    <filter id="glow" filterUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="bloom" filterUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+</svg>
+<div id="stageHolder">
+  <svg id="stage" role="img" tabindex="0"
+       aria-label="Isometric typewriter. Type on your keyboard to strike the keys and print onto the paper; Enter returns the carriage and feeds a new line; Backspace steps the carriage back."></svg>
+</div>
+<script>
+(function () {
+  /* ---------- isometric kernel ---------- */
+  const C = Math.cos(Math.PI / 6), S = Math.sin(Math.PI / 6);
+  function frame(points, margin = 0.09, aspect = 4 / 3) {
+    const d = points.map(([x,y,z]) => [(x-y)*C, (x+y)*S - z]);
+    const x0 = Math.min(...d.map(p => p[0])), x1 = Math.max(...d.map(p => p[0]));
+    const y0 = Math.min(...d.map(p => p[1])), y1 = Math.max(...d.map(p => p[1]));
+    const m = margin * Math.max(x1 - x0, y1 - y0);
+    let w = x1 - x0 + 2*m, h = y1 - y0 + 2*m, OX = m - x0, OY = m - y0;
+    if (w / h < aspect) { const nw = h * aspect; OX += (nw - w) / 2; w = nw; }
+    else { const nh = w / aspect; OY += (nh - h) / 2; h = nh; }
+    const P = (x,y,z) => [(x-y)*C + OX, (x+y)*S - z + OY];
+    const D = (x,y,z) => [(x-y)*C, (x+y)*S - z];
+    const plane = (O,U,V) => { const o=P(...O), u=D(...U), v=D(...V);
+      return `matrix(${u[0]} ${u[1]} ${v[0]} ${v[1]} ${o[0]} ${o[1]})`; };
+    const TOP   = (x,y,z) => plane([x,y,z],[1,0,0],[0,1,0]);
+    const FRONT = (x,y,z) => plane([x,y,z],[1,0,0],[0,0,-1]);
+    const SIDE  = (x,y,z) => plane([x,y,z],[0,-1,0],[0,0,-1]);
+    const rect = (t,w,h,r=0,cls='face') => `<g transform="${t}"><rect class="${cls}" width="${w}" height="${h}" rx="${r}"/></g>`;
+    const rounded = (x,y,z,w,d,h,r) => {
+      r = Math.min(r, w/2, d/2);
+      const n = 10, z1 = z + h, q = Math.PI/4, H = Math.PI/2;
+      const arc = (cx,cy,a0,a1) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1-a0)*i/n; o.push([cx + r*Math.cos(a), cy + r*Math.sin(a)]); } return o; };
+      const ring = [...arc(x+w-r,y+r,-H,0), ...arc(x+w-r,y+d-r,0,H), ...arc(x+r,y+d-r,H,2*H), ...arc(x+r,y+r,2*H,3*H)];
+      const vis  = [...arc(x+w-r,y+r,-q,0), ...arc(x+w-r,y+d-r,0,H), ...arc(x+r,y+d-r,H,3*q)];
+      const d3 = pts => 'M' + pts.map(p => P(...p).map(v => v.toFixed(2)).join(' ')).join('L') + 'Z';
+      const wall = [...vis.map(([a,b]) => [a,b,z]), ...vis.slice().reverse().map(([a,b]) => [a,b,z1])];
+      return `<path class="face" d="${d3(wall)}"/><path class="face top" d="${d3(ring.map(([a,b]) => [a,b,z1]))}"/>`;
+    };
+    const box = (x,y,z,w,d,h,r=0) => r > 0 ? rounded(x,y,z,w,d,h,r) :
+      rect(SIDE(x+w,y+d,z+h), d,h) + rect(FRONT(x,y+d,z+h), w,h) + rect(TOP(x,y,z+h), w,d,0,'face top');
+    return { D, TOP, FRONT, SIDE, box, viewBox: `0 0 ${w.toFixed(1)} ${h.toFixed(1)}` };
+  }
+  const slits = (a0, a1, step, b0, b1) => {
+    let s = ''; for (let a = a0; a <= a1 + 1e-6; a += step) s += `<line class="detail" x1="${a}" y1="${b0}" x2="${a}" y2="${b1}"/>`;
+    return s;
+  };
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  /* ---------- audio (created on first user gesture) ---------- */
+  let A = null;
+  const audio = () => {
+    if (!A) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const out = ctx.createGain(); out.gain.value = 0.5; out.connect(ctx.destination);
+      A = { ctx, out };
+    }
+    if (A.ctx.state === 'suspended') A.ctx.resume();
+    return A;
+  };
+
+  const holder = document.getElementById('stageHolder');
+  const stage = document.getElementById('stage');
+  const flash = (el, ms = 160) => { if (!el) return; el.classList.add('down', 'lit'); clearTimeout(el._f1); clearTimeout(el._f2);
+    el._f1 = setTimeout(() => el.classList.remove('down'), 110); el._f2 = setTimeout(() => el.classList.remove('lit'), ms); };
+
+  /* ---------- typewriter ---------- */
+  const TP = 210, M = 12, CW = 7, PW = 250, PH = 170, LH = 13;
+  const COLS = Math.floor((PW - 2 * M) / CW);
+  const PX0 = TP - M, CX0 = PX0 - 16, CX1 = PX0 + PW + 16, SHIFT = COLS * CW;
+  const PZ = 114;
+
+  const K = frame([[0,0,0],[420,0,0],[0,300,0],[420,300,0],
+    [CX0-16-SHIFT,74,PZ+PH],[CX1+16,74,PZ+PH],[CX0-16-SHIFT,150,104],[CX1+16,100,80]], 0.04, 1);
+  const { D, TOP, FRONT, SIDE, box } = K;
+
+  const ROWS = [
+    { y: 158, h: 16, x0: 36, keys: '1234567890-' },
+    { y: 182, h: 13, x0: 46, keys: 'qwertyuiop' },
+    { y: 206, h: 10, x0: 54, keys: 'asdfghjkl;' },
+    { y: 230, h: 7,  x0: 66, keys: 'zxcvbnm,./' },
+  ];
+  const ALL = ROWS.map(r => r.keys).join('');
+  const SHIFTED = { '!':'1','@':'2','#':'3','$':'4','%':'5','^':'6','&':'7','*':'8','(':'9',')':'0','_':'-',':':';','<':',','>':'.','?':'/' };
+
+  const key = (k, x, y, w, d, h, lbl) => {
+    let s = `<g class="press" data-k="${esc(k)}">${box(x, y, 48, w, d, h, 4)}`;
+    if (lbl) s += `<g transform="${TOP(x, y, 48 + h)}"><text class="label tw-key-lbl" x="${w/2}" y="${d/2 + 3}">${esc(lbl)}</text></g>`;
+    return s + '</g>';
+  };
+
+  let svg = box(0, 0, 0, 420, 300, 8, 14);
+  svg += `<g transform="${TOP(0,0,8)}"><rect class="detail" x="8" y="8" width="404" height="284" rx="10"/>`
+    + [[18,18],[402,18],[18,282],[402,282]].map(([x,y]) => `<circle class="detail" cx="${x}" cy="${y}" r="3"/>`).join('') + '</g>';
+
+  svg += box(20, 40, 8, 380, 110, 70, 4);
+  svg += `<g transform="${TOP(0,0,78)}">` + slits(40, 160, 6, 48, 62) + slits(262, 382, 6, 48, 62)
+    + `<line class="detail" x1="24" y1="68" x2="396" y2="68"/><line class="detail" x1="24" y1="108" x2="396" y2="108"/>`;
+  const N = ALL.length;
+  for (let i = 0; i < N; i++) {
+    const a = (165 - 150 * i / (N - 1)) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    svg += `<path class="wire" id="tw-bar-${i}" d="M${TP + 10*c} ${112 + 10*s} L${TP + 36*c} ${112 + 34*s}"/>`;
+  }
+  svg += `<circle class="led" id="tw-strike" filter="url(#soft)" cx="${TP}" cy="111" r="2.6"/></g>`;
+  svg += `<g transform="${SIDE(400,150,78)}"><rect class="detail" x="14" y="10" width="82" height="44" rx="4"/>${slits(24, 86, 6, 18, 46)}</g>`;
+  svg += `<g transform="${FRONT(20,150,78)}">
+    <rect class="halo" id="tw-halo" filter="url(#bloom)" x="40" y="5" width="300" height="20" rx="3"/>
+    <rect class="glass" id="tw-glass" x="40" y="5" width="300" height="20" rx="3"/>
+    ${slits(52, 292, 8, 7, 10)}
+    <rect class="scr-accent" id="tw-caret" filter="url(#glow)" x="50" y="7" width="3" height="16" rx="1"/>
+    <text class="scr tw-glass-txt" id="tw-ln" x="334" y="18" text-anchor="end"></text></g>`;
+
+  svg += `<g id="tw-car">`;
+  svg += box(CX0 - 16, 76, 84, 16, 24, 26, 6);
+  svg += box(CX0, 70, 80, CX1 - CX0, 36, 34, 6);
+  svg += `<g transform="${FRONT(CX0,106,PZ)}">${slits(16, CX1 - CX0 - 16, 7, 3, 7)}
+    <line class="detail" x1="6" y1="18" x2="${CX1 - CX0 - 6}" y2="18"/></g>`;
+  svg += `<g transform="${FRONT(PX0,74,PZ + PH)}">
+    <clipPath id="tw-clip"><rect x="0" y="2" width="${PW}" height="${PH - 2}"/></clipPath>
+    <rect class="face tw-paper" x="0" y="0" width="${PW}" height="${PH}"/>
+    <line class="detail" x1="${M - 4}" y1="6" x2="${M - 4}" y2="${PH - 2}"/>
+    <g clip-path="url(#tw-clip)"><g id="tw-text"></g></g></g>`;
+  svg += box(CX1, 76, 84, 16, 24, 26, 6);
+  svg += `<g class="press" id="tw-lever" data-k="ret">${box(CX0 - 12, 100, 106, 6, 42, 5, 2)}${box(CX0 - 15, 138, 100, 12, 12, 14, 4)}</g>`;
+  svg += `</g>`;
+
+  svg += box(20, 150, 8, 380, 130, 40, 4);
+  svg += `<g transform="${FRONT(20,280,48)}"><line class="detail" x1="10" y1="12" x2="370" y2="12"/></g>`;
+  ROWS.forEach((r, ri) => {
+    if (ri === 3) svg += key('shift', 26, r.y, 34, 18, r.h, '⇧');
+    [...r.keys].forEach((k, i) => svg += key(k, r.x0 + i * 30, r.y, 24, 18, r.h, k.toUpperCase()));
+    if (ri === 0) svg += key('back', 366, r.y, 26, 18, r.h, '←');
+    if (ri === 2) svg += key('ret', 356, r.y, 38, 18, r.h, '⏎');
+    if (ri === 3) svg += key('shift2', 368, r.y, 28, 18, r.h, '⇧');
+  });
+  svg += key(' ', 110, 252, 190, 16, 5, '');
+
+  stage.setAttribute('viewBox', K.viewBox);
+  stage.innerHTML = svg;
+
+  const $ = id => stage.querySelector('#' + id);
+  const car = $('tw-car'), textG = $('tw-text'), caret = $('tw-caret'), lnTxt = $('tw-ln');
+  const glass = $('tw-glass'), halo = $('tw-halo'), strike = $('tw-strike');
+  const keyEl = k => stage.querySelector(`[data-k="${CSS.escape(k)}"]`);
+
+  const st = { lines: [[]], col: 0, fresh: -1, quiet: false };
+  let freshTok = 0;
+
+  function snd(kind) {
+    if (st.quiet) return;
+    try {
+      const { ctx, out } = audio(), t = ctx.currentTime;
+      if (kind === 'ding') {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 2350; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+        o.connect(g).connect(out); o.start(t); o.stop(t + 1.2); return;
+      }
+      const ret = kind === 'ret', dur = ret ? 0.4 : kind === 'space' ? 0.04 : 0.06;
+      const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, ret ? 1.5 : 5);
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = ret ? 700 : kind === 'space' ? 1200 : 2400; f.Q.value = 1.1;
+      g.gain.value = ret ? 0.5 : 0.9;
+      src.connect(f).connect(g).connect(out); src.start(t);
+    } catch (e) {}
+  }
+
+  function renderPaper() {
+    const n = st.lines.length;
+    let s = '';
+    st.lines.forEach((ln, k) => {
+      const v = PH - 8 - (n - 1 - k) * LH;
+      if (v < -LH) return;
+      ln.forEach((cell, c) => {
+        if (!cell) return;
+        const fresh = k === n - 1 && c === st.fresh;
+        for (const ch of cell)
+          s += `<text class="tw-ch${fresh ? ' fresh' : ''}"${fresh ? ' filter="url(#soft)"' : ''} x="${M + c * CW + CW / 2}" y="${v}">${esc(ch)}</text>`;
+      });
+    });
+    textG.innerHTML = s;
+  }
+
+  function render() {
+    const [dx, dy] = D(-st.col * CW, 0, 0);
+    car.style.transform = `translate(${dx}px, ${dy}px)`;
+    caret.setAttribute('x', 50 + (st.col / COLS) * 280);
+    const n = st.lines.length, used = n > 1 || st.lines[0].length > 0;
+    lnTxt.textContent = `ln ${n} · col ${st.col}`;
+    glass.classList.toggle('hot', used); halo.classList.toggle('hot', used);
+    holder.classList.toggle('glow', used);
+    renderPaper();
+  }
+
+  function strikeBar(k) {
+    const i = ALL.indexOf(k), bar = $('tw-bar-' + (i < 0 ? [...k].reduce((a, c) => a + c.charCodeAt(0), 0) % N : i));
+    bar.classList.add('hot'); strike.classList.add('hot');
+    setTimeout(() => { bar.classList.remove('hot'); strike.classList.remove('hot'); }, 130);
+  }
+
+  function type(ch) {
+    car.classList.remove('ret');
+    const base = SHIFTED[ch] || ch.toLowerCase();
+    const el = keyEl(base);
+    if (el) flash(el);
+    if (ch !== base) flash(keyEl('shift'));
+    if (st.col >= COLS) { snd('space'); render(); return; }
+    if (ch !== ' ') {
+      const ln = st.lines[st.lines.length - 1];
+      ln[st.col] = (ln[st.col] || '') + ch;
+      strikeBar(base);
+      st.fresh = st.col;
+      const tok = ++freshTok;
+      setTimeout(() => { if (tok === freshTok) { st.fresh = -1; renderPaper(); } }, 450);
+    }
+    snd(ch === ' ' ? 'space' : 'key');
+    st.col++;
+    if (st.col === COLS - 6) snd('ding');
+    render();
+  }
+
+  function back() {
+    car.classList.remove('ret');
+    flash(keyEl('back'));
+    st.col = Math.max(0, st.col - 1);
+    snd('space'); render();
+  }
+
+  function ret() {
+    flash(keyEl('ret')); flash($('tw-lever'));
+    car.classList.add('ret');
+    st.lines.push([]); if (st.lines.length > 60) st.lines.shift();
+    st.col = 0; st.fresh = -1;
+    snd('ret'); render();
+    textG.style.transition = 'none'; textG.style.transform = `translate(0px, ${LH}px)`;
+    textG.getBoundingClientRect();
+    textG.style.transition = 'transform .35s ease-out'; textG.style.transform = '';
+  }
+
+  stage.addEventListener('click', e => {
+    const t = e.target.closest('[data-k]'); if (!t) return;
+    st.quiet = false;
+    stage.focus({ preventScroll: true });
+    const k = t.dataset.k;
+    if (k === 'ret') ret(); else if (k === 'back') back();
+    else if (k === 'shift' || k === 'shift2') flash(t);
+    else type(k);
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    st.quiet = false;
+    let handled = true;
+    if (e.key === 'Enter') ret();
+    else if (e.key === 'Backspace') back();
+    else if (e.key === 'Shift') flash(keyEl(e.location === 2 ? 'shift2' : 'shift'));
+    else if (e.key.length === 1) type(e.key);
+    else handled = false;
+    if (handled) e.preventDefault();
+  });
+
+  render();
+
+  // ?demo types a short sample on load (silent)
+  if (/demo/.test(location.search)) {
+    const script = 'Dear reader,\nthe quick brown fox\njumps over the lazy dog.\n';
+    [...script].forEach((ch, i) => setTimeout(() => { st.quiet = true; ch === '\n' ? ret() : type(ch); }, 270 + i * 75));
+  }
+})();
+</script>
+<script>/* light theme: glow filters pass the drawing through unblurred, bloom draws nothing */
+(function () {
+  var root = document.documentElement, mq = matchMedia('(prefers-color-scheme: light)'), orig = {};
+  function apply() {
+    var t = root.dataset.theme, light = t === 'light' || (t !== 'dark' && mq.matches);
+    ['glow', 'soft', 'bloom'].forEach(function (id) {
+      var f = document.getElementById(id); if (!f) return;
+      if (!(id in orig)) orig[id] = f.innerHTML;
+      f.innerHTML = !light ? orig[id] : id === 'bloom' ? '<feFlood flood-opacity="0"/>' : '<feMerge><feMergeNode in="SourceGraphic"/></feMerge>';
+    });
+  }
+  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  if (mq.addEventListener) mq.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</body>
+</html>

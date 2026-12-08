@@ -1,0 +1,8 @@
+{
+  "name": "modal-trial",
+  "private": true,
+  "description": "A one-off trial of Modal Sandboxes for the dev environment. Not part of the app: its own packages, nothing here is imported by Harness-UI.",
+  "dependencies": {
+    "modal": "0.11.2"
+  }
+}
