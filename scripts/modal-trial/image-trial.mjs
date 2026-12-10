@@ -1,7 +1,7 @@
 // @/scripts/modal-trial/image-trial.mjs
 //
 // Step 2 of the move to Modal, tried for real: build the dev environment's
-// image (services/dev-environment/providers/modal/image.ts) and run what a
+// image (services/harness/providers/modal/image.ts) and run what a
 // site's sandbox runs in it: a Next.js site under `next dev`, the harness's
 // own proxy and bridge, and `opencode serve`, all started through the
 // supervisor. Then leave it alone until Modal stops it, and bring it back
@@ -41,10 +41,10 @@ const PASSWORD = "trial-password";
 const source = JSON.parse(execFileSync("node", ["--import", "tsx", "-e", `
 	const pick = (x, key) => (key in x ? x : x.default);
 	Promise.all([
-		import("@/services/dev-environment/providers/modal/image"),
-		import("@/services/dev-environment/config"),
-		import("@/services/dev-environment/proxy-script"),
-		import("@/services/dev-environment/bridge-script"),
+		import("@/services/harness/providers/modal/image"),
+		import("@/services/harness/config"),
+		import("@/services/harness/sandbox-scripts/proxy-script"),
+		import("@/services/harness/sandbox-scripts/bridge-script"),
 	]).then(([image, config, proxy, bridge]) => {
 		image = pick(image, "modalImageCommands"); config = pick(config, "APP_DIR"); proxy = pick(proxy, "PROXY_SCRIPT"); bridge = pick(bridge, "BRIDGE_SCRIPT");
 		process.stdout.write(JSON.stringify({

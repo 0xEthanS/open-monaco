@@ -2,8 +2,8 @@
 // (A restored sandbox's files are fetched as they are first touched. If a first read can
 // be slow, a program whose own code has not all been read yet can stop until it arrives.)
 //   node --conditions=react-server --import tsx --env-file=.env.local scripts/modal-trial/cold-read-trial.ts new-test-repo
-import { openDevEnvironment, stopDevEnvironment } from "@/services/dev-environment";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
+import { openDevEnvironment, stopDevEnvironment } from "@/services/harness";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

@@ -5,7 +5,7 @@
 // editor (GET /api/devenv/versions).
 //
 // Which commits are publishes: the ones whose message carries the publish
-// mark (PUBLISH_TRAILER in services/dev-environment/config.ts), which only
+// mark (PUBLISH_TRAILER in services/harness/config.ts), which only
 // the Publish button writes. Other systems push to main too (package
 // updates and the like, some with the same git identity as the sandbox), so
 // the author alone does not tell a publish from those. The author is still
@@ -16,7 +16,7 @@
 // listed: a site's history starts at its first publish after that.
 
 import { Octokit } from "@octokit/rest";
-import { PUBLISH_AUTHOR_EMAIL, PUBLISH_TRAILER } from "@/services/dev-environment/config";
+import { PUBLISH_AUTHOR_EMAIL, PUBLISH_TRAILER } from "@/services/harness/config";
 
 
 

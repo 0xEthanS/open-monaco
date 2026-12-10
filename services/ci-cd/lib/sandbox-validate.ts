@@ -18,7 +18,7 @@
 // MODAL_APP_NAME (default "harness-dev-env").
 
 import type { FileEntry } from "@/services/ci-cd/types";
-import { MODAL_IMAGE_BASE, modalImageCommands } from "@/services/dev-environment/providers/modal/image";
+import { MODAL_IMAGE_BASE, modalImageCommands } from "@/services/harness/providers/modal/image";
 
 
 

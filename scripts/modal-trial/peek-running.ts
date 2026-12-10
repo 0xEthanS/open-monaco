@@ -1,7 +1,7 @@
 // Run a read-only command in a site's sandbox ONLY if it is already running.
 // Never opens, restores or stops one (unlike inspect-site.ts, which opens it).
 //   node --conditions=react-server --import tsx --env-file=.env.local scripts/modal-trial/peek-running.ts <site> '<command>'
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
 
 async function main() {
 	const [repo, command] = process.argv.slice(2);

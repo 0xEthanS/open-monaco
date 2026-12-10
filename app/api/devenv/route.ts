@@ -1,6 +1,6 @@
 // @/app/api/devenv/route.ts
 //
-// Lifecycle of a repo's dev environment (see services/dev-environment).
+// Lifecycle of a repo's dev environment (see services/harness).
 //   POST   { repoName } -> create/resume, start processes, pull main -> preview URL
 //   PATCH  { repoName, idle? } -> heartbeat: keep the sandbox running while someone is working; idle: true says the editor has gone idle
 //   DELETE { repoName } -> stop now (filesystem is snapshotted, $0 while stopped)
@@ -10,7 +10,7 @@ import {
 	heartbeat,
 	openDevEnvironment,
 	stopDevEnvironment,
-} from "@/services/dev-environment";
+} from "@/services/harness";
 
 
 
@@ -58,9 +58,9 @@ export async function PATCH(request: Request) {
 
 	// idle: the editor has had no activity for its idle limit. It says so in
 	// place of a heartbeat, until the sandbox has stopped
-	// (services/renderer/preview-idle.ts).
+	// (services/harness/preview/preview-idle.ts).
 	// editor: that editor's own id, so its own heartbeats are not taken for
-	// another editor's when it goes idle (services/dev-environment/rest.ts).
+	// another editor's when it goes idle (services/harness/rest.ts).
 	const { repoName, idle, editor } = await request.json().catch(() => ({}));
 
 

@@ -98,7 +98,7 @@ export type Repo = InferSelectModel<typeof repo>;
 
 // The second copy of a site's unpublished work: the image id of the last
 // filesystem snapshot the dev environment took of the site's sandbox itself
-// (services/dev-environment, "The recorded copy"). The first copy is the one
+// (services/harness, "The recorded copy"). The first copy is the one
 // the sandbox service saves when a sandbox ends; this row is what an open
 // falls back on when that one is not there.
 // `imageId` is null after a Rebuild, which throws both copies away on
@@ -159,7 +159,7 @@ export type PreviewError = InferSelectModel<typeof previewError>;
 
 
 // Something that went wrong in or around a site's sandbox, which the
-// harness noticed and carried on from (services/dev-environment/
+// harness noticed and carried on from (services/harness/
 // sandbox-events.ts). Like PreviewError, one row per distinct event per
 // site: seeing it again bumps `count` and `lastSeenAt`. `fingerprint` is a
 // hash of kind + source + the message with its ids and numbers levelled out.
@@ -199,7 +199,7 @@ export type SandboxEventRow = InferSelectModel<typeof sandboxEvent>;
 // One React Doctor scan of a site's working copy (see runDoctorScan). Every
 // scan is kept, so a site's findings can be compared over time; the admin
 // dashboard shows the latest one per site. `findings` is the list of
-// DoctorFinding objects from services/dev-environment/types.ts.
+// DoctorFinding objects from services/harness/types.ts.
 export const doctorScan = pgTable("DoctorScan", {
 	id: uuid("id").primaryKey().notNull().defaultRandom(),
 	repoName: text("repoName").notNull(),
@@ -241,7 +241,7 @@ export const agentRun = pgTable("AgentRun", {
 	costUsd: doublePrecision("costUsd"),
 	changedFiles: json("changedFiles"),
 	// The run's longest tool call: { tool, seconds, what, steps, toolSeconds }
-	// (services/dev-environment/run-steps.ts). Says where a slow run's time
+	// (services/harness/run-steps.ts). Says where a slow run's time
 	// went. Null for a run that called no tool, and for runs from before.
 	slowestStep: json("slowestStep"),
 	startedAt: timestamp("startedAt").notNull().defaultNow(),

@@ -1,6 +1,6 @@
 // @/scripts/modal-trial/watchdog-trial.ts
 //
-// The proxy's watchdog (services/dev-environment/proxy-script.ts) in a real
+// The proxy's watchdog (services/harness/sandbox-scripts/proxy-script.ts) in a real
 // sandbox: the proxy as the app writes and starts it, with a short limit so
 // the trial takes a couple of minutes. It answers:
 //
@@ -24,11 +24,11 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { TOOLS_DIR } from "@/services/dev-environment/config";
-import { PROXY_SCRIPT } from "@/services/dev-environment/proxy-script";
-import { MODAL_LOG_DIR } from "@/services/dev-environment/providers/modal/image";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
-import type { DevSandbox } from "@/services/dev-environment/providers/types";
+import { TOOLS_DIR } from "@/services/harness/config";
+import { PROXY_SCRIPT } from "@/services/harness/sandbox-scripts/proxy-script";
+import { MODAL_LOG_DIR } from "@/services/harness/providers/modal/image";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
+import type { DevSandbox } from "@/services/harness/providers/types";
 
 
 

@@ -1,10 +1,10 @@
-// Does slowestStep (services/dev-environment/run-steps.ts) read opencode's real message
+// Does slowestStep (services/harness/run-steps.ts) read opencode's real message
 // list? Asks the test site's agent for one read-only step with a 3-second command in it.
 //   node --conditions=react-server --import tsx --env-file=.env.local scripts/modal-trial/slowest-step-check.ts new-test-repo
-import { openDevEnvironment } from "@/services/dev-environment";
-import { OPENCODE_MODEL, OPENCODE_PORT, opencodePasswordFor } from "@/services/dev-environment/config";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
-import { slowestStep } from "@/services/dev-environment/run-steps";
+import { openDevEnvironment } from "@/services/harness";
+import { OPENCODE_MODEL, OPENCODE_PORT, opencodePasswordFor } from "@/services/harness/config";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
+import { slowestStep } from "@/services/harness/run-steps";
 
 async function main() {
 	const repo = process.argv[2] ?? "new-test-repo";

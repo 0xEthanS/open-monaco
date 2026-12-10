@@ -1,7 +1,7 @@
 // @/scripts/modal-trial/copy-trial.ts
 //
 // The recorded copy (the provider's checkpoint, and the order open starts a
-// sandbox from: services/dev-environment/providers/modal/provider.ts) driven
+// sandbox from: services/harness/providers/modal/provider.ts) driven
 // for real on a site-sized filesystem. It answers what reading the code
 // could not:
 //
@@ -31,9 +31,9 @@ import path from "node:path";
 
 import { ModalClient } from "modal";
 
-import { APP_DIR, repoUrlFor, TOOLS_DIR } from "@/services/dev-environment/config";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
-import type { DevSandbox } from "@/services/dev-environment/providers/types";
+import { APP_DIR, repoUrlFor, TOOLS_DIR } from "@/services/harness/config";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
+import type { DevSandbox } from "@/services/harness/providers/types";
 
 
 

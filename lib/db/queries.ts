@@ -38,7 +38,7 @@ import {
 	user,
 	vote,
 } from "@/lib/db/schema";
-import type { RunStep } from "@/services/dev-environment/run-steps";
+import type { RunStep } from "@/services/harness/run-steps";
 
 
 
@@ -966,7 +966,7 @@ export async function recordPreviewErrors({
 
 
 // Records something that went wrong in or around a site's sandbox (see
-// services/dev-environment/sandbox-events.ts). The same event on the same
+// services/harness/sandbox-events.ts). The same event on the same
 // site is one row: it bumps the count and the last-seen time and keeps the
 // newest detail. The fingerprint is computed by the caller.
 export async function recordSandboxEvent({
@@ -1161,7 +1161,7 @@ export async function finishAgentRun({
 	detail?: string;
 	costUsd?: number;
 	changedFiles?: string[];
-	// The run's longest tool call (services/dev-environment/run-steps.ts).
+	// The run's longest tool call (services/harness/run-steps.ts).
 	slowestStep?: RunStep | null;
 }) {
 	const closed = {
@@ -1257,7 +1257,7 @@ export async function getAgentRuns({ limit = 200 }: { limit?: number } = {}) {
 
 
 // ---- The recorded copy of a site's unpublished work (SiteCheckpoint) ----
-// See "The recorded copy" in services/dev-environment/index.ts. None of
+// See "The recorded copy" in services/harness/steps/recorded-copy.ts. None of
 // these is allowed to fail the action around it: the callers catch.
 
 // The row for a site, or null when no copy has ever been recorded.

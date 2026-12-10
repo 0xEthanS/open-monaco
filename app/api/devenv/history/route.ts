@@ -1,7 +1,7 @@
 // @/app/api/devenv/history/route.ts
 //
 // Undo and redo for a site's unpublished work (see "History" in
-// services/dev-environment).
+// services/harness).
 //   GET  ?site=<repo>                          -> { canUndo, canRedo, undoLabel, redoLabel, undoneRefs, steps }
 //   POST { repoName, action: "undo" | "redo" } -> one step back or forward; the same shape
 //
@@ -11,7 +11,7 @@
 import type { NextRequest } from "next/server";
 
 import { authorizeRepo, errorResponse } from "@/app/api/devenv/authorize";
-import { getHistory, stepHistory } from "@/services/dev-environment";
+import { getHistory, stepHistory } from "@/services/harness";
 
 
 

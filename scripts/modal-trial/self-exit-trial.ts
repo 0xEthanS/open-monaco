@@ -3,7 +3,7 @@
 // A sandbox that ends itself. The earlier trials showed that Modal saves a
 // sandbox's files when it is stopped from outside, when it reaches its idle
 // limit and when it reaches its time limit. This asks the one case they left
-// out, which the proxy's watchdog (services/dev-environment/proxy-script.ts)
+// out, which the proxy's watchdog (services/harness/sandbox-scripts/proxy-script.ts)
 // depends on:
 //
 //   - when the sandbox's own main command (the supervisor) is told to end
@@ -23,10 +23,10 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { TOOLS_DIR } from "@/services/dev-environment/config";
-import { MODAL_SUPERVISOR_DIR } from "@/services/dev-environment/providers/modal/image";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
-import type { DevSandbox } from "@/services/dev-environment/providers/types";
+import { TOOLS_DIR } from "@/services/harness/config";
+import { MODAL_SUPERVISOR_DIR } from "@/services/harness/providers/modal/image";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
+import type { DevSandbox } from "@/services/harness/providers/types";
 
 
 

@@ -4,8 +4,8 @@
 // one trivial command that then ran in 0.01 s.
 //   node --conditions=react-server --import tsx --env-file=.env.local scripts/modal-trial/copy-freeze-trial.ts new-test-repo
 // The copy it takes is deleted again; the site's own recorded copy is untouched.
-import { openDevEnvironment } from "@/services/dev-environment";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
+import { openDevEnvironment } from "@/services/harness";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

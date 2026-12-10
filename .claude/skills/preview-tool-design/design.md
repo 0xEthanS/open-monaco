@@ -1,6 +1,6 @@
 # Design of the tools drawn in the preview
 
-The source of these values is react-grab 0.2.0, read out of its built file. They are copied into the bridge script ("The picker's look" in `services/dev-environment/bridge-script.ts`), not imported. react-grab is installed without a pinned version, so if its look changes, change the helpers and this file together.
+The source of these values is react-grab 0.2.0, read out of its built file. They are copied into the bridge script ("The picker's look" in `services/harness/sandbox-scripts/bridge-script.ts`), not imported. react-grab is installed without a pinned version, so if its look changes, change the helpers and this file together.
 
 ## The values
 

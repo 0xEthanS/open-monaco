@@ -157,7 +157,7 @@ export function buildHarnessPrompt(
 // instead of attempting it. This is courtesy to the user, not the security
 // boundary: anything changed outside the editable part of the site is undone
 // after the run whatever the agent does (EDITABLE_PATHS in
-// services/dev-environment/config.ts).
+// services/harness/config.ts).
 export const HARNESS_SCOPE = [
 	"<scope>",
 	"You are editing a customer's live website on behalf of its owner, who is not a developer.",

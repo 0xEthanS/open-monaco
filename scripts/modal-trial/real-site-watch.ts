@@ -8,8 +8,8 @@
 //
 //   MODAL_SANDBOX_RUNTIME=vm node --conditions=react-server --import tsx --env-file=.env.local scripts/modal-trial/real-site-watch.ts new-test-repo
 
-import { openDevEnvironment, stopDevEnvironment } from "@/services/dev-environment";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
+import { openDevEnvironment, stopDevEnvironment } from "@/services/harness";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

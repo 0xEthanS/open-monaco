@@ -1,6 +1,6 @@
 "use client"
 
-import { subscribeToIframeBounds, type IframeBounds } from '@/services/renderer/iframe-bounds-store';
+import { subscribeToIframeBounds, type IframeBounds } from '@/services/harness/preview/iframe-bounds-store';
 
 export const ATTRIBUTE_NAME = "data-react-grab";
 

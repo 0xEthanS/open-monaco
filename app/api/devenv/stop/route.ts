@@ -8,7 +8,7 @@
 // already finished are kept. It never wakes a stopped sandbox.
 
 import { authorizeRepo, errorResponse } from "@/app/api/devenv/authorize";
-import { stopAndRestore } from "@/services/dev-environment";
+import { stopAndRestore } from "@/services/harness";
 
 
 

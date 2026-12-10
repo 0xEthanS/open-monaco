@@ -1,7 +1,7 @@
 // @/scripts/modal-trial/trial.mjs
 //
 // A one-off trial of Modal Sandboxes, to answer what the dev environment
-// (services/dev-environment) needs before it could move off Vercel Sandbox.
+// (services/harness) needs before it could move off Vercel Sandbox.
 // Not part of the app: nothing here is imported by Harness-UI, and it has
 // its own packages (scripts/modal-trial/package.json).
 //

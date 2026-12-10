@@ -6,7 +6,7 @@
 //
 //   node --conditions=react-server --import tsx --env-file=.env.local scripts/modal-trial/clock-check.ts new-test-repo
 
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
 
 async function main() {
 	const repo = process.argv[2] ?? "new-test-repo";

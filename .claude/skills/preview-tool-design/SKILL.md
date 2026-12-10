@@ -1,6 +1,6 @@
 ---
 name: preview-tool-design
-description: The look of everything the editor draws inside the site preview (outlines, labels, buttons, cards, bars injected by services/dev-environment/bridge-script.ts). Use before adding or changing any visual tool that is drawn in the preview iframe, such as a new selection mode, a page tool's outline, a card or pill on the page, or anything else in the bridge script that creates an element.
+description: The look of everything the editor draws inside the site preview (outlines, labels, buttons, cards, bars injected by services/harness/sandbox-scripts/bridge-script.ts). Use before adding or changing any visual tool that is drawn in the preview iframe, such as a new selection mode, a page tool's outline, a card or pill on the page, or anything else in the bridge script that creates an element.
 ---
 
 # Preview tool design
@@ -9,7 +9,7 @@ Read [design.md](design.md) before you draw anything in the preview. It holds th
 
 ## When this applies
 
-Anything that ends up as an element inside the user's site in the preview iframe. All of it is created by `services/dev-environment/bridge-script.ts`.
+Anything that ends up as an element inside the user's site in the preview iframe. All of it is created by `services/harness/sandbox-scripts/bridge-script.ts`.
 
 It does not apply to the editor's own interface (the chat, the toolbar, the panels in `components/`). That is React with Tailwind and shadcn, and takes its look from the app's theme.
 

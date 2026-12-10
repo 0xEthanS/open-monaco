@@ -10,7 +10,7 @@ import { z } from "zod";
 import description from "./harness-interface.md"
 
 
-import { runAgent } from "@/services/dev-environment";
+import { runAgent } from "@/services/harness";
 import { buildHarnessPrompt, type HarnessSourceLocation } from "@/ai/tools/harness-prompt";
 
 
@@ -39,7 +39,7 @@ export type HarnessInterfaceDataTypes = z.infer<typeof dataPartSchema>;
 
 
 // Said to the chat model with imageNotes, when the image rules had something
-// to do or to say after a run (services/dev-environment: enforceMediaRules).
+// to do or to say after a run (services/harness: enforceMediaRules).
 const IMAGE_NOTICE = "The site's image rules were applied after the change, and what they did or found is listed in imageNotes. Tell the user each one plainly, in your own words: what was removed or changed and why, and what they can do instead (add a picture on the Photos page or attach it in the chat, then ask for it to be used). Anything said to be unpublishable has to be fixed before Publish will work.";
 
 

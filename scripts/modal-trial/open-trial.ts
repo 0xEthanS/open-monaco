@@ -21,9 +21,9 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { getChanges, heartbeat, openDevEnvironment, stopDevEnvironment } from "@/services/dev-environment";
-import { devSandboxProviderName } from "@/services/dev-environment/providers";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
+import { getChanges, heartbeat, openDevEnvironment, stopDevEnvironment } from "@/services/harness";
+import { devSandboxProviderName } from "@/services/harness/providers";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
 
 
 

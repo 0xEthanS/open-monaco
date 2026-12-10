@@ -9,9 +9,9 @@
 //   node --conditions=react-server --import tsx --env-file=.env.local scripts/modal-trial/agent-stall-trial.ts new-test-repo
 //     FRESH=1    stop the sandbox and start it again first (as a first run of the day is)
 //     ROUNDS=3   how many times to ask each way (default 3)
-import { openDevEnvironment, stopDevEnvironment } from "@/services/dev-environment";
-import { OPENCODE_MODEL, OPENCODE_PORT, opencodePasswordFor } from "@/services/dev-environment/config";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
+import { openDevEnvironment, stopDevEnvironment } from "@/services/harness";
+import { OPENCODE_MODEL, OPENCODE_PORT, opencodePasswordFor } from "@/services/harness/config";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

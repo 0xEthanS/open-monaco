@@ -18,7 +18,7 @@ import {
 } from "@/lib/utils";
 import { useAutoResume } from "@/hooks/use-auto-resume";
 
-import { Renderer } from "@/services/renderer/renderer";
+import { Renderer } from "@/services/harness/preview/renderer";
 
 import { Messages } from "@/components/chat/messages";
 import { MultimodalInput } from "@/components/chat/multimodal-input";

@@ -7,7 +7,7 @@ import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { getDisplayName, getFiberFromHostInstance, getLatestFiber, isFiber, isHostFiber, traverseFiber, isInstrumentationActive } from "bippy";
 import { FiberSource, getSource, isSourceFile, normalizeFileName } from "bippy/source";
-import { subscribeToIframeBounds, type IframeBounds } from "@/services/renderer/iframe-bounds-store";
+import { subscribeToIframeBounds, type IframeBounds } from "@/services/harness/preview/iframe-bounds-store";
 
 
 

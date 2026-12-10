@@ -1,7 +1,7 @@
 // @/scripts/modal-trial/size-trial.ts
 //
 // What the processor share a sandbox asks for (RESOURCES in
-// services/dev-environment/providers/modal/provider.ts) does to how fast a
+// services/harness/providers/modal/provider.ts) does to how fast a
 // site works. Modal bills the share every second, so a small one is cheap;
 // this measures what it costs in speed. Run it once per share and compare:
 //
@@ -27,9 +27,9 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { APP_DIR, repoUrlFor } from "@/services/dev-environment/config";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
-import type { DevSandbox } from "@/services/dev-environment/providers/types";
+import { APP_DIR, repoUrlFor } from "@/services/harness/config";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
+import type { DevSandbox } from "@/services/harness/providers/types";
 
 
 

@@ -2,7 +2,7 @@
 //
 // Step 5 of the move to Modal, tried for real: an editor that has gone idle
 // gets its sandbox stopped by the server (heartbeat in
-// services/dev-environment/index.ts), because on Modal an open tab keeps a
+// services/harness/index.ts), because on Modal an open tab keeps a
 // sandbox up by itself. It must NOT be stopped when another editor has
 // shown itself lately or when something is changing the site.
 //
@@ -18,10 +18,10 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { heartbeat, openDevEnvironment } from "@/services/dev-environment";
-import { TOOLS_DIR } from "@/services/dev-environment/config";
-import { devSandboxProviderName } from "@/services/dev-environment/providers";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
+import { heartbeat, openDevEnvironment } from "@/services/harness";
+import { TOOLS_DIR } from "@/services/harness/config";
+import { devSandboxProviderName } from "@/services/harness/providers";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
 
 
 

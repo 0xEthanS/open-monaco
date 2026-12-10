@@ -11,7 +11,7 @@ Status: in active development. Parts of the system are new and some paths are no
 
 ### Tools
 
-- **Node.js 20.9 or later.** This is the minimum for Next.js 16. The repository does not pin a Node version (no `engines` field or `.nvmrc`). The sandboxes themselves run Node 24 (`services/dev-environment/providers/modal/image.ts`).
+- **Node.js 20.9 or later.** This is the minimum for Next.js 16. The repository does not pin a Node version (no `engines` field or `.nvmrc`). The sandboxes themselves run Node 24 (`services/harness/providers/modal/image.ts`).
 - **pnpm 9.** `package.json` sets `"packageManager": "pnpm@9.12.3"`, so `corepack enable` gives you the right version. Do not use npm or yarn.
 - **git.**
 
@@ -77,7 +77,7 @@ There is no sign-in. Everyone who can reach the app sees every site and chat, an
 
 > **Warning:** anyone who can open the app can run the coding agent (spending your Anthropic credit) and publish to your sites' `main` branches. Run it on your own machine, or put it behind your own access control (a VPN, an authenticating proxy, Vercel's deployment protection) before exposing it.
 
-Set `HARNESS_SECRET` to a long random string. It derives each sandbox's opencode password (`services/dev-environment/config.ts`). For example:
+Set `HARNESS_SECRET` to a long random string. It derives each sandbox's opencode password (`services/harness/config.ts`). For example:
 
 ```bash
 openssl rand -base64 32
@@ -89,7 +89,7 @@ openssl rand -base64 32
 1. Create (or choose) a GitHub organisation to hold the site repositories, and set `GITHUB_ORGANIZATION` to its name.
 2. Create a personal access token that can read the organisation's repositories, and set `GITHUB_PAT`.
    > **Not documented yet:** the exact token type and scopes. The code uses it to list the organisation's repositories, read repositories and commits, create a repository in the organisation and push commits to it (`services/ci-cd/lib/github.ts`).
-3. Create a GitHub App with one repository permission, **Contents: Read and write**, and install it on every site repository in the organisation (`services/ci-cd/lib/github-app.ts`). Then set:
+3. Create a GitHub App with one repository permission, **Contents: Read and write**, and install it on every site repository in the organisation (`services/harness/git/github-app.ts`). Then set:
    - `GITHUB_APP_ID`: the App's numeric id.
    - `GITHUB_APP_PRIVATE_KEY`: a private key generated for the App. Paste the `.pem` file's text with real line breaks or with `\n` written out, or base64-encode the whole file.
 
@@ -105,7 +105,7 @@ Create a Modal account and an API token, and set:
 - `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`: read by the `modal` SDK itself.
 - `MODAL_APP_NAME` (optional): the Modal app the sandboxes belong to. Defaults to `harness-dev-env`.
 
-Nothing has to be created in Modal by hand. The app is created if it is missing, the sandbox image is built from `services/dev-environment/providers/modal/image.ts` on first use, and the secrets the sandboxes need (the Anthropic key and a per-site GitHub token) are written to Modal's secret store by `services/dev-environment/providers/modal/provider.ts`.
+Nothing has to be created in Modal by hand. The app is created if it is missing, the sandbox image is built from `services/harness/providers/modal/image.ts` on first use, and the secrets the sandboxes need (the Anthropic key and a per-site GitHub token) are written to Modal's secret store by `services/harness/providers/modal/provider.ts`.
 
 
 ### 7. Set up the model keys
@@ -176,7 +176,7 @@ pnpm build        # runs the database migrations, then next build
 pnpm db:generate  # drizzle-kit generate: write a migration after editing lib/db/schema.ts
 pnpm db:migrate   # apply migrations to the database in POSTGRES_URL
 pnpm lint         # ultracite check (read-only)
-pnpm test:unit    # unit tests in tests/unit (about a minute, no network)
+pnpm test:unit    # unit tests in tests/unit (today: the harness boundary check; a few seconds, no network)
 ```
 
 - `pnpm build` migrates the database in `POSTGRES_URL` before building. Run it locally only against a database you mean to change.
@@ -191,10 +191,10 @@ pnpm test:unit    # unit tests in tests/unit (about a minute, no network)
 | Path | What it is |
 |---|---|
 | `components/chat/chat.tsx` | `<Chat/>`, the shared state hub of the editor. |
-| `services/dev-environment/` | The dev environment: sandbox lifecycle, preview proxy, the agent, git sync, publish and discard. |
-| `services/dev-environment/providers/` | The sandbox service behind one interface; `modal/` is the provider in use. |
+| `services/harness/` | The dev environment: sandbox lifecycle, preview proxy, the agent, git sync, publish and discard. Made to be copied into another app: see its [README](services/harness/README.md). |
+| `services/harness/providers/` | The sandbox service behind one interface; `modal/` is the provider in use. |
 | `app/api/devenv/` | The routes for the dev environment (open, heartbeat, stop, changes, publish, discard). |
-| `services/renderer/rendererV2.tsx` | The live preview iframe. |
+| `services/harness/preview/` | The live preview iframe (`renderer.tsx`) and its helpers. |
 | `app/api/chat/route.ts` | The chat route. It calls `ai/tools/harness-interface.ts`, which runs the agent through `runAgent()`; `ai/tools/harness-prompt.ts` builds what the agent is told. |
 | `components/chat/changes-dialog.tsx` | Reviewing, publishing and discarding changes. |
 | `components/chat/page-tools.tsx`, `lib/page-tools/` | The page tools (Open Graph, Accessibility Audit, Layout Shift). |

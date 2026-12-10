@@ -9,14 +9,14 @@
 // The list is read from GitHub (services/ci-cd/lib/site-history.ts) and
 // needs no sandbox. Loading changes the working copy only: nothing is
 // committed or pushed, no agent runs, and it is one step on the undo
-// timeline (loadSiteVersion in services/dev-environment).
+// timeline (loadSiteVersion in services/harness).
 
 import type { NextRequest } from "next/server";
 
 import { authorizeRepo, errorResponse } from "@/app/api/devenv/authorize";
 import { listSiteVersions } from "@/services/ci-cd/lib/site-history";
-import { loadSiteVersion } from "@/services/dev-environment";
-import { isCommitSha } from "@/services/dev-environment/versions";
+import { loadSiteVersion } from "@/services/harness";
+import { isCommitSha } from "@/services/harness/versions";
 
 
 

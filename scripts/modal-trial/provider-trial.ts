@@ -1,6 +1,6 @@
 // @/scripts/modal-trial/provider-trial.ts
 //
-// The Modal provider (services/dev-environment/providers/modal/provider.ts)
+// The Modal provider (services/harness/providers/modal/provider.ts)
 // driven for real, through the same interface the dev environment uses:
 // open, run, write, start a server, stop, open again from saved files, two
 // opens at once, rebuild. It uses a made-up site name, so no real site and
@@ -17,9 +17,9 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { PREVIEW_PORT, sandboxNameFor } from "@/services/dev-environment/config";
-import { modalSandboxes } from "@/services/dev-environment/providers/modal/provider";
-import type { DevSandbox } from "@/services/dev-environment/providers/types";
+import { PREVIEW_PORT, sandboxNameFor } from "@/services/harness/config";
+import { modalSandboxes } from "@/services/harness/providers/modal/provider";
+import type { DevSandbox } from "@/services/harness/providers/types";
 
 
 

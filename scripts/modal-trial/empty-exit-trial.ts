@@ -31,8 +31,8 @@ import path from "node:path";
 
 import { ModalClient, type Sandbox } from "modal";
 
-import { MODAL_IMAGE_BASE, MODAL_LOG_DIR, MODAL_MAIN_COMMAND, MODAL_SUPERVISOR_FILE, modalImageCommands } from "@/services/dev-environment/providers/modal/image";
-import { SUPERVISOR_SCRIPT } from "@/services/dev-environment/providers/modal/supervisor-script";
+import { MODAL_IMAGE_BASE, MODAL_LOG_DIR, MODAL_MAIN_COMMAND, MODAL_SUPERVISOR_FILE, modalImageCommands } from "@/services/harness/providers/modal/image";
+import { SUPERVISOR_SCRIPT } from "@/services/harness/providers/modal/supervisor-script";
 
 
 

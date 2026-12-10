@@ -1,7 +1,7 @@
 // @/app/api/devenv/edit/route.ts
 //
 // A direct edit to a site's text, with no agent run (see "Direct text edits"
-// in services/dev-environment): an image's alt text ("alt") or the words an
+// in services/harness): an image's alt text ("alt") or the words an
 // element shows ("text"), from the card that follows a selection in the
 // preview.
 //   POST { repoName, kind: "alt" | "text", current, next, sourceLocation? }
@@ -12,7 +12,7 @@
 // "not-found", "ambiguous", "special"). It never wakes a stopped sandbox.
 
 import { authorizeRepo, errorResponse } from "@/app/api/devenv/authorize";
-import { editSiteText } from "@/services/dev-environment";
+import { editSiteText } from "@/services/harness";
 
 
 

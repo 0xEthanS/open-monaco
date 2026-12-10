@@ -13,7 +13,7 @@
 // Not part of the app.
 
 import { ModalClient, type Sandbox } from "modal";
-import { MODAL_IMAGE_BASE, MODAL_MAIN_COMMAND, MODAL_QUEUE_DIR, modalImageCommands } from "@/services/dev-environment/providers/modal/image";
+import { MODAL_IMAGE_BASE, MODAL_MAIN_COMMAND, MODAL_QUEUE_DIR, modalImageCommands } from "@/services/harness/providers/modal/image";
 
 const APP = "/vercel/sandbox/app";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

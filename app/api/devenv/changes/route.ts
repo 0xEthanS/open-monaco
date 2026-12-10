@@ -8,7 +8,7 @@
 import type { NextRequest } from "next/server";
 
 import { authorizeRepo, errorResponse } from "@/app/api/devenv/authorize";
-import { discard, getChanges, publish } from "@/services/dev-environment";
+import { discard, getChanges, publish } from "@/services/harness";
 
 
 

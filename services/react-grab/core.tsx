@@ -15,7 +15,7 @@ import { ReactGrabRenderer } from "@/services/react-grab/components/renderer";
 import { mountRoot, unmountRoot } from "@/services/react-grab/utils/mount-root";
 import { copyContent } from "@/services/react-grab/utils/copy-content";
 import { getElementAtPosition } from "@/services/react-grab/utils/get-element-at-position";
-import { subscribeToIframeBounds, type IframeBounds } from "@/services/renderer/iframe-bounds-store";
+import { subscribeToIframeBounds, type IframeBounds } from "@/services/harness/preview/iframe-bounds-store";
 
 import {
 	getStack,

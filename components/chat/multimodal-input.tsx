@@ -345,6 +345,45 @@ function PureMultimodalInput(
 		setInput(event.target.value);
 	};
 
+
+	// Send what is in the box, then empty it. Called by the form's onSubmit
+	// once its checks pass. Attached images used to be added to the site
+	// here first and sent as file parts before the text (sendPhoto, removed
+	// with the photo upload code); only the text is sent now.
+	const submitForm = useCallback(() => {
+
+		window.history.pushState({}, "", `/dashboard/chat/${chatId}?site=${repoName}`);
+
+		sendMessage({
+			role: "user",
+			parts: [
+				{
+					type: "text",
+					text: input,
+				},
+			],
+		});
+
+		setAttachments([]);
+		setLocalStorageInput("");
+		adjustHeight();
+		setInput("");
+
+		if (width && width > 768) {
+			textareaRef.current?.focus();
+		}
+	}, [
+		input,
+		setInput,
+		sendMessage,
+		setAttachments,
+		setLocalStorageInput,
+		width,
+		chatId,
+		adjustHeight,
+		repoName,
+	]);
+
 	const handleFileChange = useCallback(
 		async (event: ChangeEvent<HTMLInputElement>) => {
 			// So the same file can be chosen again after it is removed.
@@ -449,6 +488,7 @@ function PureMultimodalInput(
 						toast.error("A change is already running on this site. Wait for it to finish.");
 						return;
 					}
+					submitForm();
 				}}
 			>
 				{(codeSnippet || attachments.length > 0) && (

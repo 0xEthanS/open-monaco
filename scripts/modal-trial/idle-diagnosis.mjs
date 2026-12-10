@@ -30,7 +30,7 @@ const PASSWORD = "trial-password";
 
 const source = JSON.parse(execFileSync("node", ["--import", "tsx", "-e", `
 	const pick = (x, key) => (key in x ? x : x.default);
-	Promise.all([import("@/services/dev-environment/providers/modal/image"), import("@/services/dev-environment/config"), import("@/services/dev-environment/proxy-script"), import("@/services/dev-environment/bridge-script")]).then(([image, config, proxy, bridge]) => {
+	Promise.all([import("@/services/harness/providers/modal/image"), import("@/services/harness/config"), import("@/services/harness/sandbox-scripts/proxy-script"), import("@/services/harness/sandbox-scripts/bridge-script")]).then(([image, config, proxy, bridge]) => {
 		image = pick(image, "modalImageCommands"); config = pick(config, "APP_DIR"); proxy = pick(proxy, "PROXY_SCRIPT"); bridge = pick(bridge, "BRIDGE_SCRIPT");
 		process.stdout.write(JSON.stringify({ base: image.MODAL_IMAGE_BASE, commands: image.modalImageCommands(), main: image.MODAL_MAIN_COMMAND, queueDir: image.MODAL_QUEUE_DIR,
 			appDir: config.APP_DIR, toolsDir: config.TOOLS_DIR, opencodeBin: config.OPENCODE_BIN, previewPort: config.PREVIEW_PORT, nextPort: config.NEXT_PORT, opencodePort: config.OPENCODE_PORT,

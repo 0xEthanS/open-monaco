@@ -3,7 +3,7 @@
 // Step 4 of the move to Modal, tried for real: the credentials added to a
 // sandbox's requests on the way out, with no list of allowed hosts (Modal
 // does not take both: policy-probe.mjs)
-// (services/dev-environment/providers/modal/network.ts, and the two helpers
+// (services/harness/providers/modal/network.ts, and the two helpers
 // provider.ts builds them with).
 //
 // Only made-up values are used: no real GitHub token and no real model key
@@ -21,15 +21,15 @@ import path from "node:path";
 
 import { ModalClient, type Sandbox } from "modal";
 
-import { MODAL_IMAGE_BASE, MODAL_MAIN_COMMAND, modalImageCommands } from "@/services/dev-environment/providers/modal/image";
+import { MODAL_IMAGE_BASE, MODAL_MAIN_COMMAND, modalImageCommands } from "@/services/harness/providers/modal/image";
 import {
 	ANTHROPIC_SECRET_KEY,
 	GITHUB_SECRET_KEY,
 	githubBasic,
 	modalHeaderRules,
 	modalSecretNames,
-} from "@/services/dev-environment/providers/modal/network";
-import { modalOutboundPolicy, writeModalSecret } from "@/services/dev-environment/providers/modal/provider";
+} from "@/services/harness/providers/modal/network";
+import { modalOutboundPolicy, writeModalSecret } from "@/services/harness/providers/modal/provider";
 
 
 

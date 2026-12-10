@@ -9,7 +9,7 @@
 import type { NextRequest } from "next/server";
 
 import { authorizeRepo, errorResponse } from "@/app/api/devenv/authorize";
-import { getRunStatus } from "@/services/dev-environment";
+import { getRunStatus } from "@/services/harness";
 
 
 

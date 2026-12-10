@@ -1,7 +1,7 @@
 // @/scripts/modal-trial/github-app-check.ts
 //
 // Is the GitHub App set up the way the Modal provider needs it
-// (services/ci-cd/lib/github-app.ts)? Reads only: it asks GitHub who the App
+// (services/harness/git/github-app.ts)? Reads only: it asks GitHub who the App
 // is, where it is installed, and makes one-hour tokens to see what they can
 // and cannot reach. It writes nothing to any repository, and prints no
 // secret (a token is shown as its length).
@@ -11,7 +11,7 @@
 //   node --import tsx --env-file=.env.local scripts/modal-trial/github-app-check.ts
 //   node --import tsx --env-file=.env.local scripts/modal-trial/github-app-check.ts <a site's repository> <another site's repository>
 
-import { appJwt, githubAppReady, mintRepoToken, normalizePrivateKey } from "@/services/ci-cd/lib/github-app";
+import { appJwt, githubAppReady, mintRepoToken, normalizePrivateKey } from "@/services/harness/git/github-app";
 
 
 
