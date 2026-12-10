@@ -63,7 +63,6 @@
 
 
 
-
 export const MEDIA_GUARD_HELPER = String.raw`
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";

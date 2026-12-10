@@ -80,7 +80,6 @@
 // the live site. The script cannot take it by interpolation (it is a
 // String.raw template with no dollar-brace), so it is written out there
 // too; tests/unit/page-seo.test.ts checks the two stay the same.
-export const STARTER_HERO_LEAD = "Introduce this page in a sentence or two: what visitors will find here and why it matters to them.";
 
 
 export const PAGE_SEO_HELPER = String.raw`

@@ -1,22 +1,10 @@
 import { type Dispatch, memo, type SetStateAction, useState } from "react";
 import { Separator } from "@/components/ui/separator";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { 
-	Accessibility, 
 	Ellipsis, 
-	FilePlus2, 
-	Move, 
-	Share2, 
 	History, 
-	LayoutList, 
 	MousePointer, 
-	PenLine, 
 	RotateCw, 
-	Search 
 } from "lucide-react";
 import {
 	DropdownMenu,
@@ -60,42 +48,19 @@ const actionButtonClass = cn(
 
 
 function PureArtifactActions({
-	isWebMode,
-	setIsWebMode,
 	reactGrabActive,
 	setReactGrabActive,
-	seoMode,
-	setSeoMode,
-	sectionsMode,
-	setSectionsMode,
 	setRefreshToken,
 	branchValue,
-	repoName,
-	editPost
+	repoName
 }: {
-	// "New page" in the menu at the right of the bar: opens the pages
-	// dialog on a new page (the same as "New page" under the site's name).
-
-	// A page tool was chosen in the menu at the right of the bar: the
-	// editor shows its panel (components/chat/page-tools.tsx).
-	// The preview is on a blog post: an "Edit post" button shows at the
-	// left end of the bar (see previewPost in chat.tsx).
-	editPost?: { title: string; onEdit: () => void } | null;
-	isWebMode: boolean;
-	setIsWebMode: Dispatch<SetStateAction<boolean>>;
 	reactGrabActive: boolean;
 	setReactGrabActive: Dispatch<SetStateAction<boolean>>;
-	// SEO mode: the picker plus a card of SEO details beside the mouse.
-	seoMode: boolean;
-	setSeoMode: Dispatch<SetStateAction<boolean>>;
-	// Sections mode: whole page sections are outlined and a click selects
-	// one. A mode of its own beside the picker (see chat.tsx).
-	sectionsMode: boolean;
-	setSectionsMode: Dispatch<SetStateAction<boolean>>;
 	setRefreshToken: Dispatch<SetStateAction<number>>;
 	branchValue: string;
 	repoName: string | undefined;
 }) {
+
 
 
 
@@ -156,44 +121,7 @@ function PureArtifactActions({
 
 
 
-			{/* Edit post: only while the preview is on a blog post. It is the
-			    first thing in the bar on purpose: the bar is held to the
-			    right of the header, so something that comes and goes at its
-			    left end never moves the buttons after it. */}
-			{editPost && (
-				<>
-					<Tooltip>
-						<TooltipTrigger asChild>
-							<button
-								className={cn(
-									actionButtonClass,
-									"px-2.5 py-1.5",
-									"bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
-									"animate-in fade-in slide-in-from-right-1 duration-200"
-								)}
-								data-testid="edit-post-header"
-								onClick={editPost.onEdit}
-								style={{ transitionTimingFunction: "var(--ease-out)" }}
-								type="button"
-							>
-								<PenLine className="size-3.5" />
-								Edit post
-							</button>
-						</TooltipTrigger>
 
-						{/* Short, like the bar's other tooltips. (It named the post
-						    and ran to three wrapped lines; that looked bad.) */}
-						<TooltipContent className="text-xs" side="bottom">
-							Edit this blog post
-						</TooltipContent>
-					</Tooltip>
-
-					<Separator
-						className="mx-1 data-[orientation=vertical]:h-4"
-						orientation="vertical"
-					/>
-				</>
-			)}
 
 
 
@@ -208,91 +136,29 @@ function PureArtifactActions({
 			what the button does and offers SEO mode. Clicking the button
 			while either mode is on turns the picker off, which also ends SEO
 			mode. */}
-			{isWebMode && (
-				<HoverCard closeDelay={150} openDelay={150}>
-					<HoverCardTrigger asChild>
-						<button
-							className={cn(
-								actionButtonClass,
-								"px-2.5 py-1.5",
-								(reactGrabActive || sectionsMode) &&
-									"bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
-							)}
-							data-testid="select-button"
-							// While Sections mode is on, the button turns that off.
-							onClick={() => {
-								if (sectionsMode) {
-									setSectionsMode(false);
-									return;
-								}
-								setReactGrabActive(!reactGrabActive);
-							}}
-							style={{ transitionTimingFunction: "var(--ease-out)" }}
-							type="button"
-						>
-							<MousePointer className="size-3.5" />
-							Select
-							{seoMode && (
-								<span className="rounded bg-primary/15 px-1 text-[10px] font-medium leading-4">
-									SEO
-								</span>
-							)}
-							{sectionsMode && (
-								<span className="rounded bg-primary/15 px-1 text-[10px] font-medium leading-4" data-testid="sections-mode-badge">
-									Sections
-								</span>
-							)}
-						</button>
-					</HoverCardTrigger>
-
-					<HoverCardContent
-						align="end"
-						className="w-64 p-3 text-xs"
-						side="bottom"
+			<HoverCard closeDelay={150} openDelay={150}>
+				<HoverCardTrigger asChild>
+					<button
+						className={cn(
+							actionButtonClass,
+							"px-2.5 py-1.5",
+							(reactGrabActive) &&
+								"bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
+						)}
+						data-testid="select-button"
+						// While Sections mode is on, the button turns that off.
+						onClick={() => {
+							setReactGrabActive(!reactGrabActive);
+						}}
+						style={{ transitionTimingFunction: "var(--ease-out)" }}
+						type="button"
 					>
-						<p className="text-muted-foreground">
-							{sectionsMode
-								? "Move over your site to see its sections. Click a section to select it, or click the button again to exit."
-								: seoMode
-								? "Move over your site to see each part's SEO details. Click a part to select it, or click the button again to exit."
-								: reactGrabActive
-									? "Now click a part of your site, or click here to cancel"
-									: "Click a part of your site to show the assistant what to change"}
-						</p>
-						{/* Sections: whole sections of the page, not single parts.
-						    It replaces the picker while it is on. */}
-						{!sectionsMode && (
-							<button
-								className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								data-testid="sections-mode-button"
-								onClick={() => {
-									setSeoMode(false);
-									setReactGrabActive(false);
-									setSectionsMode(true);
-								}}
-								type="button"
-							>
-								<LayoutList className="size-3.5" />
-								Select a section
-							</button>
-						)}
-						{!seoMode && !sectionsMode && (
-							<button
-								className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								data-testid="seo-mode-button"
-								onClick={() => {
-									setSeoMode(true);
-									setReactGrabActive(true);
-								}}
-								type="button"
-							>
-								<Search className="size-3.5" />
-								Inspect SEO
-							</button>
-						)}
-					</HoverCardContent>
-				</HoverCard>
-			)}
+						<MousePointer className="size-3.5" />
+						Select
+					</button>
+				</HoverCardTrigger>
+			</HoverCard>
+
 
 
 
@@ -380,25 +246,20 @@ function PureArtifactActions({
 
 					{/* New page and Reload preview. They were a card under the
 					    site's name and a button in the bar. */}
-					{(isWebMode) && (
-						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuGroup>
-								{isWebMode && (
-									<DropdownMenuItem
-										className="gap-2 text-xs"
-										data-testid="more-menu-reload"
-										onSelect={() => setRefreshToken((t) => t + 1)}
-										title="Reload the preview if it looks stuck or out of date. Nothing on your site changes."
-									>
-										<RotateCw className="size-3.5" />
-										Reload preview
-									</DropdownMenuItem>
-								)}
-							</DropdownMenuGroup>
-						</>
-					)}
 
+					<DropdownMenuSeparator />
+					<DropdownMenuGroup>
+						<DropdownMenuItem
+							className="gap-2 text-xs"
+							data-testid="more-menu-reload"
+							onSelect={() => setRefreshToken((t) => t + 1)}
+							title="Reload the preview if it looks stuck or out of date. Nothing on your site changes."
+						>
+							<RotateCw className="size-3.5" />
+							Reload preview
+						</DropdownMenuItem>
+
+					</DropdownMenuGroup>
 				</DropdownMenuContent>
 			</DropdownMenu>
 
@@ -436,26 +297,13 @@ function PureArtifactActions({
 export const ArtifactActions = memo(
 	PureArtifactActions,
 	(prevProps, nextProps) => {
-		if (prevProps.isWebMode !== nextProps.isWebMode) {
-			return false;
-		}
 		if (prevProps.reactGrabActive !== nextProps.reactGrabActive) {
-			return false;
-		}
-		if (prevProps.seoMode !== nextProps.seoMode) {
-			return false;
-		}
-		if (prevProps.sectionsMode !== nextProps.sectionsMode) {
 			return false;
 		}
 		if (prevProps.branchValue !== nextProps.branchValue) {
 			return false;
 		}
 		if (prevProps.repoName !== nextProps.repoName) {
-			return false;
-		}
-		// The "Edit post" button, while the preview is on a blog post.
-		if (prevProps.editPost?.title !== nextProps.editPost?.title) {
 			return false;
 		}
 		return true;

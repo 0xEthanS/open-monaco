@@ -17,7 +17,9 @@ import {
 	generateUUID, 
 } from "@/lib/utils";
 import { useAutoResume } from "@/hooks/use-auto-resume";
-import { RendererV2 } from "@/services/renderer/rendererV2";
+
+import { Renderer } from "@/services/renderer/renderer";
+
 import { Messages } from "@/components/chat/messages";
 import { MultimodalInput } from "@/components/chat/multimodal-input";
 
@@ -162,42 +164,10 @@ export function Chat(
 	const [attachments, setAttachments] = useState<Attachment[]>([]);
 	const currentModelIdRef = useRef(selectedModelId);
 
-	const [isWebMode, setIsWebMode] = useState(true);
+
 	const [reactGrabActive, setReactGrabActive] = useState(false);
-	// SEO mode: the picker with a card that follows the mouse and shows the
-	// hovered element's SEO details (see bridge-script.ts). It only exists
-	// while the picker is on, so the picker turning off ends it.
-	const [seoMode, setSeoMode] = useState(false);
-	// Sections mode: whole page sections are outlined in the preview and a
-	// click selects one (see "Sections mode" in bridge-script.ts). It is its
-	// own mode beside the picker, not a kind of picking: the picker is off
-	// while it is on, and turning the picker on ends it.
-	const [sectionsMode, setSectionsMode] = useState(false);
-	useEffect(() => {
-		if (reactGrabActive) {
-			setSectionsMode(false);
-		}
-	}, [reactGrabActive]);
-	// Escape leaves Sections mode. The preview handles the key when it has
-	// the keyboard (bridge-script.ts); this is for when the editor has it,
-	// which is usual: the mode is turned on with a click out here.
-	useEffect(() => {
-		if (!sectionsMode) {
-			return;
-		}
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				setSectionsMode(false);
-			}
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [sectionsMode]);
-	useEffect(() => {
-		if (!reactGrabActive) {
-			setSeoMode(false);
-		}
-	}, [reactGrabActive]);
+
+
 	const [refreshToken, setRefreshToken] = useState(0);
 	// A page tool is open (Open Graph, Accessibility Audit, Layout Shift):
 	// its panel takes the place of the conversation, beside the preview
@@ -446,9 +416,6 @@ export function Chat(
 		const handleMessage = (event: any) => {
 			// Sections mode ended inside the preview (Escape, or a section
 			// was picked): the button follows.
-			if (event.data?.type === "HARNESS_SECTIONS_STATE" && event.data.value === false) {
-				setSectionsMode(false);
-			}
 
 			if (event.data?.type === "PLAIN_TEXT_CONTENT") {
 				// A place for a new section carries where the section will be
@@ -516,8 +483,6 @@ export function Chat(
 
 		if (codeSnippet) {
 			setReactGrabActive(false);
-			// A section was picked (or an element): Sections mode is done too.
-			setSectionsMode(false);
 		}
 
 		//console.log("---------- Code Snippet: ", codeSnippet)
@@ -699,54 +664,19 @@ export function Chat(
 								{repoName}
 							</Link>
 
-							{/* "New page" is in the menu at the right of the bar now
-							    (artifact-actions.tsx). The card it was in, under the name:
-
-							<HoverCard closeDelay={150} openDelay={150}>
-								<HoverCardTrigger asChild>
-									<Link
-										className="underline decoration-muted-foreground/50 underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-										data-testid="site-menu"
-										href={`/dashboard/pages?site=${encodeURIComponent(repoName)}`}
-									>
-										{repoName}
-									</Link>
-								</HoverCardTrigger>
-								<HoverCardContent align="start" className="w-64 p-3 text-xs" side="bottom">
-									<p className="text-muted-foreground">
-										Add a page to this site, or click the name to go to its dashboard.
-									</p>
-									<button
-										className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-										data-testid="site-menu-new-page"
-										onClick={() => setPagesDialog("new")}
-										type="button"
-									>
-										<FilePlus2 className="size-3.5" />
-										New page
-									</button>
-								</HoverCardContent>
-							</HoverCard>
-
-							*/}
 						</DashboardHeaderSiteMenu>
 					)}
 
 
 					<DashboardHeaderActions>
 						<ArtifactActions
-							isWebMode={isWebMode}
+
 							reactGrabActive={reactGrabActive}
-							seoMode={seoMode}
-							setSeoMode={setSeoMode}
-							sectionsMode={sectionsMode}
-							setSectionsMode={setSectionsMode}
-							setIsWebMode={setIsWebMode}
 							setReactGrabActive={setReactGrabActive}
+
 							setRefreshToken={setRefreshToken}
 							branchValue={branchValue}
-							// On a blog post the bar gains an "Edit post" button.
-							editPost={null}
+
 							repoName={repoName}
 						/>
 					</DashboardHeaderActions>
@@ -844,13 +774,12 @@ export function Chat(
 							<div className="flex-1 min-h-0 relative overflow-y-auto bg-background dark:bg-muted">
 
 
-								<RendererV2 
+								<Renderer 
 									repoName={repoName} 
 									branch={branchValue}
 									highlightActive={!!codeSnippet} 
 									reactGrabActive={reactGrabActive} 
-									seoMode={seoMode}
-									sectionsMode={sectionsMode}
+
 									onReactGrabStateChange={setReactGrabActive} 
 									status={renderStatus}
 									refreshToken={refreshToken}
