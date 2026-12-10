@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { Session } from "next-auth";
+import type { Session } from "@/lib/auth/local-user";
 import type { ChatMessage } from "@/lib/types";
 import type { 
 	UIMessageStreamWriter, 
@@ -12,8 +12,6 @@ import description from "./harness-interface.md"
 
 import { runAgent } from "@/services/dev-environment";
 import { buildHarnessPrompt, type HarnessSourceLocation } from "@/ai/tools/harness-prompt";
-import { DAILY_AGENT_SPEND_LIMIT_USD, HARNESS_RUN_FEE_CREDITS } from "@/lib/credits";
-import { chargeHarnessRun, getAgentSpendLastDay, getCreditBalanceByUserId } from "@/lib/db/queries";
 
 
 
@@ -54,7 +52,6 @@ type HarnessRunResult = {
 	// Dev environment: changes under protected folders that were put back.
 	revertedFiles?: string[];
 	// Dev environment: what the image rules did or found after the run.
-	mediaNotes?: string[];
 	busy?: boolean;
 	// The run did not finish and the site was put back to how it was before it.
 	stopped?: "timeout" | "cancelled" | "reverted";
@@ -68,11 +65,8 @@ type HarnessRunResult = {
 
 interface Params {
 	writer: UIMessageStreamWriter<UIMessage<never, HarnessInterfaceDataTypes>>;
-	// The signed-in user, who is charged for the run.
+	// The built-in local user (lib/auth/local-user.ts), recorded on the run.
 	userId: string;
-	// Admin accounts: never blocked and never charged credits. What their
-	// runs really cost is still recorded.
-	unlimitedCredits: boolean;
 	chatId: string;
 	repoName: string | undefined;
 	message: any; 
@@ -90,7 +84,6 @@ export const harnessInterface = (
 	{
 		writer,
 		userId,
-		unlimitedCredits,
 		chatId,
 		repoName,
 		message,
@@ -137,50 +130,6 @@ export const harnessInterface = (
 				}
 
 
-				// Not enough credits for one change: refuse before anything runs
-				// (no sandbox, no agent, no charge). The bar is the price of a
-				// change, not zero: with "balance <= 0" a balance of 5 still
-				// bought a 20-credit change and went to -15. Admins have
-				// unlimited usage.
-				if (!unlimitedCredits) {
-
-					const balance = await getCreditBalanceByUserId({ userId });
-
-					if (balance < HARNESS_RUN_FEE_CREDITS) {
-
-						console.log("---------- Harness Blocked (No Credits): ", balance);
-
-						return {
-							success: false,
-							outOfCredits: true,
-							message: `The user has ${Math.max(balance, 0)} credits and a change costs ${HARNESS_RUN_FEE_CREDITS}, so the harness did not run and nothing was changed. Tell the user they don't have enough credits for a change and need more before they can make changes. Do not call harnessInterface again in this turn. This result goes out of date as soon as the user sends another message. You cannot see their credits, the daily limit or whether a run has finished, and checking costs them nothing. So when a later message asks for any change, the same one or a new one, call harnessInterface again and report what it says then. Do not offer code or manual steps instead: the user cannot edit the site's code themselves.`,
-						};
-
-					}
-
-				}
-
-
-				// Daily spend limit: what this account's runs have really cost
-				// over the last 24 hours. Checked before anything runs. If the
-				// total can't be read, the run goes ahead: a logging problem
-				// must not lock users out.
-				if (!unlimitedCredits) {
-					const spent = await getAgentSpendLastDay({ userId }).catch((error) => {
-						console.log("---------- Harness Spend Check Error: ", error);
-						return 0;
-					});
-					if (spent >= DAILY_AGENT_SPEND_LIMIT_USD) {
-						console.log("---------- Harness Blocked (Daily Spend Limit): ", spent);
-						return {
-							success: false,
-							dailyLimitReached: true,
-							message: "This account has reached its usage limit for today, so the harness did not run and nothing was changed. Tell the user they have reached today's limit and can make more changes tomorrow. Do not call harnessInterface again in this turn. This result goes out of date as soon as the user sends another message. You cannot see their credits, the daily limit or whether a run has finished, and checking costs them nothing. So when a later message asks for any change, the same one or a new one, call harnessInterface again and report what it says then. Do not offer code or manual steps instead: the user cannot edit the site's code themselves.",
-						};
-					}
-				}
-
-
 				harnessRun = runHarnessOnce({ toolCallId });
 
 
@@ -191,7 +140,7 @@ export const harnessInterface = (
 					return {
 						success: false,
 						busy: true,
-						message: "Another change is already running in this site's dev environment. Nothing was changed. Ask the user to wait for it to finish and try again. This result goes out of date as soon as the user sends another message. You cannot see their credits, the daily limit or whether a run has finished, and checking costs them nothing. So when a later message asks for any change, the same one or a new one, call harnessInterface again and report what it says then.",
+						message: "Another change is already running in this site's dev environment. Nothing was changed. Ask the user to wait for it to finish and try again. This result goes out of date as soon as the user sends another message. You cannot see whether a run has finished, and checking costs nothing. So when a later message asks for any change, the same one or a new one, call harnessInterface again and report what it says then.",
 					};
 				}
 
@@ -233,7 +182,7 @@ export const harnessInterface = (
 						changed: false,
 						summary: result.summary,
 						revertedFiles: result.revertedFiles ?? [],
-						...(result.mediaNotes?.length ? { imageNotice: IMAGE_NOTICE, imageNotes: result.mediaNotes } : {}),
+						...({}),
 						message: "The harness ran but changed nothing on the site: the agent declined or found nothing to do (its own account is in summary). Tell the user plainly that no change was made and why. Do not call harnessInterface again for this request.",
 					};
 				}
@@ -247,7 +196,7 @@ export const harnessInterface = (
 					...(result.revertedFiles?.length
 						? { protectedNotice: "Some of the agent's changes were outside the part of the site that can be edited here (pages, components, styles, content and images) and were undone; they are listed in revertedFiles. Tell the user those files cannot be changed from here." }
 						: {}),
-					...(result.mediaNotes?.length ? { imageNotice: IMAGE_NOTICE, imageNotes: result.mediaNotes } : {}),
+					...({}),
 					message: "The change was applied in the site's dev environment and the live preview already shows it. It is not published yet: the user reviews it and clicks Publish to push it to main. Do not call harnessInterface again for this request — tell the user what changed.",
 				};
 
@@ -308,7 +257,6 @@ export const harnessInterface = (
 		let changedFiles: string[] | undefined;
 		let changed: boolean | undefined;
 		let revertedFiles: string[] | undefined;
-		let mediaNotes: string[] | undefined;
 
 
 		try {
@@ -344,8 +292,7 @@ export const harnessInterface = (
 
 
 			// Timed out, stopped by the user, or undone because it broke the
-			// site: the working copy is already back to how it was. Nothing is charged, but what the agent
-			// spent before it stopped still goes onto the usage total.
+			// site: the working copy is already back to how it was.
 			if (run.status === "timeout" || run.status === "cancelled" || run.status === "reverted") {
 
 				writer.write({
@@ -358,11 +305,6 @@ export const harnessInterface = (
 					}
 				});
 
-				if (run.cost) {
-					await chargeHarnessRun({ userId, credits: 0, usageCostUsd: run.cost })
-						.catch((error) => console.log("---------- Harness Charge Error: ", error));
-				}
-
 				return { branch: "", summary: "", stopped: run.status, reasons: run.reasons, changedFiles: run.changedFiles };
 
 			}
@@ -372,21 +314,7 @@ export const harnessInterface = (
 			changedFiles = run.changedFiles;
 			changed = run.changed;
 			revertedFiles = run.revertedFiles;
-			mediaNotes = run.mediaNotes;
 			console.log("---------- Harness Changed Files: ", changedFiles);
-
-
-			// Charge the run: a flat fee off the user's credits (nothing for
-			// admins), and what it really cost onto their usage total (admin
-			// tracking). The change is already applied, so a failed charge is
-			// logged, not thrown.
-			await chargeHarnessRun({
-				userId,
-				credits: unlimitedCredits ? 0 : HARNESS_RUN_FEE_CREDITS,
-				usageCostUsd: run.cost ?? 0,
-			})
-				.then((charged) => console.log("---------- Harness Charge: ", charged))
-				.catch((error) => console.log("---------- Harness Charge Error: ", error));
 
 
 
@@ -433,7 +361,6 @@ export const harnessInterface = (
 			changedFiles,
 			changed,
 			revertedFiles,
-			mediaNotes,
 		};
 
 

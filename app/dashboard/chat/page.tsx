@@ -12,21 +12,10 @@ import { generateUUID } from "@/lib/utils";
 
 
 
-export default async function Page(
-	{ 
-		searchParams,
-	}:{ 
-		searchParams: Promise<{ [key: string]: string }>;
-	}
-) {
-
-
-	const repoName = (await searchParams).site;
-
-
+export default async function Page() {
 	return (
 		<Suspense fallback={<div className="flex h-dvh" />}>
-			<NewChatPage repoName={repoName} />
+			<NewChatPage />
 		</Suspense>
 	);
 }
@@ -36,13 +25,7 @@ export default async function Page(
 
 
 
-async function NewChatPage(
-	{
-		repoName
-	}: {
-		repoName: string | undefined;
-	}
-) {
+async function NewChatPage() {
 
 
 	const cookieStore = await cookies();
@@ -65,7 +48,6 @@ async function NewChatPage(
 					initialChatModel={DEFAULT_CHAT_MODEL}
 					initialMessages={[]}
 					key={id}
-					repoName={repoName}
 				/>
 				<DataStreamHandler />
 			</>
@@ -83,7 +65,6 @@ async function NewChatPage(
 				initialChatModel={modelIdFromCookie.value}
 				initialMessages={[]}
 				key={id}
-				repoName={repoName}
 			/>
 			<DataStreamHandler />
 		</>

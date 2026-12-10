@@ -1,5 +1,5 @@
 import { streamObject, tool, type UIMessageStreamWriter } from "ai";
-import type { Session } from "next-auth";
+import type { Session } from "@/lib/auth/local-user";
 import { z } from "zod";
 
 import { getDocumentById, saveDocument } from "@/lib/db/queries";

@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { auth } from "@/lib/auth/auth";
-import { isAdmin } from "@/lib/auth/admin";
-import { userOwnsRepo } from "@/lib/db/queries";
+import { getLocalSession } from "@/lib/auth/local-user";
 import { ChatHistoryPanel } from "@/components/chat-selection/chat-history-panel";
 import { Button } from "@/components/ui/button";
 import { PlusIcon } from "@/components/icons";
@@ -32,18 +30,8 @@ export default async function Page({
 
 	const repoName = (await searchParams).site;
 
-	const session = await auth();
+	const session = await getLocalSession();
 
-	if (!session?.user || !repoName) {
-		notFound();
-	}
-
-	if (
-		!isAdmin(session) &&
-		!(await userOwnsRepo({ userId: session.user.id, repoName }))
-	) {
-		notFound();
-	}
 
 
 
@@ -76,31 +64,6 @@ export default async function Page({
 				</div>
 
 				<div className="flex flex-wrap items-center gap-2">
-
-					{/* Every page's title and description. Sites not set up for it say so on the page this opens. */}
-					<Button asChild variant="outline" data-testid="site-seo-button">
-						<Link href={`/dashboard/seo?site=${encodeURIComponent(repoName)}`}>
-							SEO
-						</Link>
-					</Button>
-
-					{/* The site's blog posts: find one to edit, or write a new one
-					    (it was "Add blog post", straight to the empty form).
-					    Sites that have no blog set up say so on the page this opens. */}
-					<Button asChild variant="outline" data-testid="blog-posts-button">
-						<Link href={`/dashboard/blog?site=${encodeURIComponent(repoName)}`}>
-							Blog posts
-						</Link>
-					</Button>
-
-					{/* The site's photos: what it has, to look through and copy an
-					    address from. Sites that keep no list of their photos say
-					    so on the page this opens. */}
-					<Button asChild variant="outline" data-testid="photos-button">
-						<Link href={`/dashboard/media?site=${encodeURIComponent(repoName)}`}>
-							Photos
-						</Link>
-					</Button>
 
 					{/* The page's main action: always here, with or without chats. */}
 					<Button asChild data-testid="new-chat-button">

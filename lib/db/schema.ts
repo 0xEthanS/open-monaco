@@ -14,7 +14,13 @@ import {
 	varchar,
 } from "drizzle-orm/pg-core";
 // Relative, not "@/": drizzle-kit loads this file without the path alias.
-import { ACCOUNT_TYPES, STARTING_CREDIT_BALANCE } from "../credits";
+
+
+const ACCOUNT_TYPES = ["regular", "preview"] as const;
+// The creditBalance column's default. Nothing reads or spends it any more.
+// It is also the column default in lib/db/schema.ts, so changing it needs
+// `pnpm db:generate`.
+const STARTING_CREDIT_BALANCE = 20_000;
 
 
 

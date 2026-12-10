@@ -43,10 +43,10 @@ export function NavBar() {
 
 					
 					<Link
-						href="/login"
+						href="/dashboard"
 						className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/70"
 					>
-						Sign In
+						Dashboard
 					</Link>
 					
 

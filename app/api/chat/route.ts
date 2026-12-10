@@ -10,16 +10,13 @@ import {
 } from "ai";
 import { after } from "next/server";
 import { createResumableStreamContext } from "resumable-stream";
-import { auth, type UserType } from "@/lib/auth/auth";
-import { entitlementsByUserType } from "@/ai/entitlements";
+import { getLocalSession } from "@/lib/auth/local-user";
 import { type RequestHints, systemPrompt } from "@/ai/prompts";
 import { getLanguageModel } from "@/ai/providers";
 
 
-import { createDocument } from "@/ai/tools/create-document";
 //import { getWeather } from "@/lib/ai/tools/get-weather";
 import { requestSuggestions } from "@/ai/tools/request-suggestions";
-import { updateDocument } from "@/ai/tools/update-document";
 import { harnessInterface } from "@/ai/tools/harness-interface";
 
 
@@ -28,17 +25,14 @@ import {
 	createStreamId,
 	deleteChatById,
 	getChatById,
-	getMessageCountByUserId,
 	getMessagesByChatId,
 	saveChat,
 	saveMessages,
 	updateChatTitleById,
-	updateMessage,
-	userOwnsRepo,
+	updateMessage, 
 } from "@/lib/db/queries";
 import type { DBMessage } from "@/lib/db/schema";
 import { ChatSDKError } from "@/lib/errors";
-import { isAdmin } from "@/lib/auth/admin";
 import type { ChatMessage } from "@/lib/types";
 import { convertToUIMessages, generateUUID } from "@/lib/utils";
 import { generateTitleFromUserMessage } from "@/lib/chat/actions";
@@ -214,18 +208,8 @@ export async function POST(request: Request) {
 
 
 
-		const session = await auth();
-		if (!session?.user) {
-			return new ChatSDKError("unauthorized:chat").toResponse();
-		}
-		const userType: UserType = session.user.type;
-		const messageCount = await getMessageCountByUserId({
-			id: session.user.id,
-			differenceInHours: 24,
-		});
-		if (messageCount > entitlementsByUserType[userType].maxMessagesPerDay) {
-			return new ChatSDKError("rate_limit:chat").toResponse();
-		}
+		// No sign-in: every chat is made as the built-in local user.
+		const session = await getLocalSession();
 
 		const isToolApprovalFlow = Boolean(messages);
 
@@ -245,30 +229,16 @@ export async function POST(request: Request) {
 
 
 		if (chat) {
-			if (chat.userId !== session.user.id) {
-				return new ChatSDKError("forbidden:chat").toResponse();
-			}
 			if (!isToolApprovalFlow) {
 				messagesFromDb = await getMessagesByChatId({ id });
 			}
 		} else if (message?.role === "user") {
-			// New chat. Every chat now belongs to a website, so a repo is required,
-			// and the user must own it — this blocks a forged request body from
-			// creating a chat against someone else's repo (the URL/body is untrusted).
+			// New chat. Every chat belongs to a website, so a repo is required.
 			if (!repoName) {
 				return new ChatSDKError(
 					"bad_request:api",
 					"A repoName is required to start a chat."
 				).toResponse();
-			}
-
-			const owns = await userOwnsRepo({
-				userId: session.user.id,
-				repoName,
-			});
-
-			if (!owns && !isAdmin(session)) {
-				return new ChatSDKError("forbidden:chat").toResponse();
 			}
 
 			await saveChat({
@@ -430,7 +400,6 @@ export async function POST(request: Request) {
 						harnessInterface: harnessInterface({
 							writer,
 							userId: session.user.id,
-							unlimitedCredits: isAdmin(session),
 							chatId: id,
 							repoName,
 							message, 
@@ -622,22 +591,6 @@ export async function DELETE(request: Request) {
 
 	if (!id) {
 		return new ChatSDKError("bad_request:api").toResponse();
-	}
-
-
-	const session = await auth();
-
-
-	if (!session?.user) {
-		return new ChatSDKError("unauthorized:chat").toResponse();
-	}
-
-
-	const chat = await getChatById({ id });
-
-
-	if (chat?.userId !== session.user.id) {
-		return new ChatSDKError("forbidden:chat").toResponse();
 	}
 
 

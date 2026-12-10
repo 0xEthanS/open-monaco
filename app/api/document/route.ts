@@ -1,6 +1,6 @@
 // "/api/document"
 
-import { auth } from "@/lib/auth/auth";
+import { getLocalSession } from "@/lib/auth/local-user";
 import {
 	deleteDocumentsByIdAfterTimestamp,
 	getDocumentsById,
@@ -42,18 +42,6 @@ export async function GET(request: Request) {
 
 
 
-	const session = await auth();
-
-
-
-
-	if (!session?.user) {
-		return new ChatSDKError("unauthorized:document").toResponse();
-	}
-
-
-
-	
 	const documents = await getDocumentsById({ id });
 
 
@@ -64,13 +52,6 @@ export async function GET(request: Request) {
 
 	if (!document) {
 		return new ChatSDKError("not_found:document").toResponse();
-	}
-
-
-
-
-	if (document.userId !== session.user.id) {
-		return new ChatSDKError("forbidden:document").toResponse();
 	}
 
 
@@ -115,15 +96,7 @@ export async function POST(request: Request) {
 
 
 
-	const session = await auth();
-
-
-
-
-
-	if (!session?.user) {
-		return new ChatSDKError("not_found:document").toResponse();
-	}
+	const session = await getLocalSession();
 
 
 
@@ -137,22 +110,6 @@ export async function POST(request: Request) {
 		title: string; 
 		kind: "code"
 	} = await request.json();
-
-
-
-
-	const documents = await getDocumentsById({ id });
-
-
-
-
-	if (documents.length > 0) {
-		const [doc] = documents;
-
-		if (doc.userId !== session.user.id) {
-			return new ChatSDKError("forbidden:document").toResponse();
-		}
-	}
 
 
 
@@ -195,20 +152,6 @@ export async function DELETE(request: Request) {
 			"bad_request:api",
 			"Parameter timestamp is required."
 		).toResponse();
-	}
-
-	const session = await auth();
-
-	if (!session?.user) {
-		return new ChatSDKError("unauthorized:document").toResponse();
-	}
-
-	const documents = await getDocumentsById({ id });
-
-	const [document] = documents;
-
-	if (document.userId !== session.user.id) {
-		return new ChatSDKError("forbidden:document").toResponse();
 	}
 
 	const documentsDeleted = await deleteDocumentsByIdAfterTimestamp({

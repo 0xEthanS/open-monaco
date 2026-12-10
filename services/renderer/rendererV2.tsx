@@ -1,9 +1,8 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import useSWR, { mutate as mutateGlobal } from 'swr'
+import { mutate as mutateGlobal } from 'swr'
 import { siteHistoryKey } from '@/hooks/use-site-history'
-import { fetcher } from '@/lib/utils'
 import {  clearIframeBounds } from '@/services/renderer/iframe-bounds-store'
 import { beatAction, isPreviewIdle, returnAction, tabReturnAction } from '@/services/renderer/preview-idle'
 import { startNoteMessage } from '@/services/renderer/start-note'
@@ -273,11 +272,10 @@ export function RendererV2(
 	}, [highlightActive]);
 
 
-	// Next's dev tools (corner indicator, error overlay) are shown to admins
-	// only. The bridge hides them by default and announces itself on every
-	// page load; answer with whether this viewer may see them.
-	const { data: viewer } = useSWR<{ admin?: boolean }>('/api/credits', fetcher);
-	const showDevtools = viewer?.admin === true;
+	// Next's dev tools (corner indicator, error overlay). The bridge hides them
+	// by default and announces itself on every page load; answer with whether
+	// to show them. There are no accounts, so everyone sees them.
+	const showDevtools = true;
 
 	// The picker toggle as it is right now, for the READY handler below.
 	const reactGrabActiveRef = useRef(reactGrabActive);

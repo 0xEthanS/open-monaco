@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { memo } from "react";
 import { format, isThisYear, isToday } from "date-fns";
-import { MoreHorizontalIcon, TrashIcon, ShareIcon, LockIcon, GlobeIcon, CheckCircleFillIcon } from "@/components/icons";
+import { MoreHorizontalIcon, TrashIcon } from "@/components/icons";
 import {
 	DropdownMenu,
 	DropdownMenuContent,

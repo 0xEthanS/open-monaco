@@ -6,14 +6,12 @@
 // preview.
 //   POST { repoName, kind: "alt" | "text", current, next, sourceLocation? }
 //     -> { ok: true, file, line }
-//     -> { ok: false, reason, error, assistFee }   nothing was changed
+//     -> { ok: false, reason, error }   nothing was changed
 //
 // `reason` tells the page whether to offer the agent instead ("missing",
-// "not-found", "ambiguous", "special"); `assistFee` is what that would cost.
-// It never wakes a stopped sandbox, and costs no credits.
+// "not-found", "ambiguous", "special"). It never wakes a stopped sandbox.
 
 import { authorizeRepo, errorResponse } from "@/app/api/devenv/authorize";
-import { HARNESS_RUN_FEE_CREDITS } from "@/lib/credits";
 import { editSiteText } from "@/services/dev-environment";
 
 
@@ -50,7 +48,7 @@ export async function POST(request: Request) {
 	const limit = MAX_CHARS[kind as "alt" | "text"];
 
 
-	const declined = (reason: string, error: string) => Response.json({ ok: false, reason, error, assistFee: HARNESS_RUN_FEE_CREDITS });
+	const declined = (reason: string, error: string) => Response.json({ ok: false, reason, error });
 
 
 	const wanted = typeof next === "string" ? next.replace(/\s+/g, " ").trim() : "";
@@ -83,7 +81,7 @@ export async function POST(request: Request) {
 			line: Number.isInteger(sourceLocation?.lineNumber) ? sourceLocation.lineNumber : undefined,
 		});
 
-		return Response.json(result.ok ? result : { ...result, assistFee: HARNESS_RUN_FEE_CREDITS });
+		return Response.json(result);
 
 	} catch (error) {
 		return errorResponse(error);

@@ -2,7 +2,7 @@
 
 import type { NextRequest } from "next/server";
 import { ChatSDKError } from "@/lib/errors";
-import { auth } from "@/lib/auth/auth";
+import { getLocalSession } from "@/lib/auth/local-user";
 
 import { 
 	deleteAllChatsByUserId, 
@@ -36,12 +36,8 @@ export async function GET(request: NextRequest) {
 	}
 
 
-	const session = await auth();
+	const session = await getLocalSession();
 
-
-	if (!session?.user) {
-		return new ChatSDKError("unauthorized:chat").toResponse();
-	}
 
 
 	const chats = await getChatsByUserId({
@@ -49,6 +45,7 @@ export async function GET(request: NextRequest) {
 		limit,
 		startingAfter,
 		endingBefore,
+		allUsers: true,
 	});
 
 
@@ -64,12 +61,8 @@ export async function GET(request: NextRequest) {
 
 export async function DELETE() {
 	
-	const session = await auth();
+	const session = await getLocalSession();
 
-
-	if (!session?.user) {
-		return new ChatSDKError("unauthorized:chat").toResponse();
-	}
 
 
 	const result = await deleteAllChatsByUserId({ userId: session.user.id });

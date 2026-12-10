@@ -3,7 +3,7 @@
 import { isToday, isYesterday, subMonths, subWeeks } from "date-fns";
 import { motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
-import type { User } from "next-auth";
+import type { Session } from "@/lib/auth/local-user";
 import { useState } from "react";
 import { toast } from "sonner";
 import useSWRInfinite from "swr/infinite";
@@ -222,7 +222,7 @@ export function ChatHistoryPanel(
 		user, 
 		repoName
 	}:{ 
-		user: User | undefined;
+		user: Session["user"] | undefined;
 		repoName: string | undefined;
 	}
 ) {
@@ -371,21 +371,7 @@ export function ChatHistoryPanel(
 						Chat History
 					</h2>
 					<div className="flex items-center gap-1">
-						{user && (
-							<Tooltip>
-								<TooltipTrigger asChild>
-									<Button
-										onClick={() => setShowDeleteAllDialog(true)}
-										size="sm"
-										type="button"
-										variant="ghost"
-									>
-										<TrashIcon />
-									</Button>
-								</TooltipTrigger>
-								<TooltipContent>Delete All Chats</TooltipContent>
-							</Tooltip>
-						)}
+		
 						{/* New chat moved to the labelled button in the page header
 						<Tooltip>
 							<TooltipTrigger asChild>

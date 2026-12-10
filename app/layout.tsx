@@ -14,9 +14,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 
-import { SessionProvider } from "next-auth/react";
-
-
 
 
 
@@ -141,9 +138,7 @@ export default function RootLayout({
 					<Toaster position="top-center" />
 					
 					
-					<SessionProvider>
-						{children}
-					</SessionProvider>
+					{children}
 
 
 				</ThemeProvider>

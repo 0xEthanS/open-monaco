@@ -1,12 +1,10 @@
 // @/app/api/devenv/authorize.ts
 //
-// Shared gate for every /api/devenv route: the caller must be signed in and
-// own the repo (or be an admin). repoName comes from the client, so it is
-// never trusted on its own.
+// Shared check for every /api/devenv route. There is no sign-in: every request
+// is made as the built-in local user (lib/auth/local-user.ts), so this only
+// checks that a repoName was sent and returns that user's id with it.
 
-import { auth } from "@/lib/auth/auth";
-import { isAdmin } from "@/lib/auth/admin";
-import { userOwnsRepo } from "@/lib/db/queries";
+import { getLocalSession } from "@/lib/auth/local-user";
 import { ChatSDKError } from "@/lib/errors";
 
 
@@ -20,17 +18,7 @@ export async function authorizeRepo(repoName: unknown): Promise<{ repoName: stri
 	}
 
 
-	const session = await auth();
-
-
-	if (!session?.user) {
-		return { error: new ChatSDKError("unauthorized:chat").toResponse() };
-	}
-
-
-	if (!isAdmin(session) && !(await userOwnsRepo({ userId: session.user.id, repoName }))) {
-		return { error: new ChatSDKError("forbidden:chat").toResponse() };
-	}
+	const session = await getLocalSession();
 
 
 	return { repoName, userId: session.user.id };

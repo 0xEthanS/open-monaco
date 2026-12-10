@@ -2,7 +2,7 @@
 
 import { generateText, type UIMessage } from "ai";
 import { cookies } from "next/headers";
-import { auth } from "@/lib/auth/auth";
+import { getLocalSession } from "@/lib/auth/local-user";
 import type { VisibilityType } from "@/components/visibility-selector";
 import { titlePrompt } from "@/ai/prompts";
 import { getTitleModel } from "@/ai/providers";
@@ -135,20 +135,7 @@ export async function manageDocumentVersion({
 	content?: string;
 	documentTimestamp?: string;
 }) {
-	const session = await auth();
-
-	if (!session?.user?.id) {
-		throw new Error("Unauthorized");
-	}
-
-	const documents = await getDocumentsById({ id: documentId });
-
-	if (documents.length > 0) {
-		const [doc] = documents;
-		if (doc.userId !== session.user.id) {
-			throw new Error("Forbidden");
-		}
-	}
+	const session = await getLocalSession();
 
 	if (mode === "edit") {
 		const savedDocument = await saveDocument({

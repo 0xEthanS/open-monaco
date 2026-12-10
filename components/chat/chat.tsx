@@ -3,7 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { unstable_serialize } from "swr/infinite";
 
@@ -19,11 +19,9 @@ import {
 import { useAutoResume } from "@/hooks/use-auto-resume";
 import { RendererV2 } from "@/services/renderer/rendererV2";
 import { Messages } from "@/components/chat/messages";
-import type { SelectionColorInfo, SelectionColors } from "@/components/chat/color-panel";
 import { MultimodalInput } from "@/components/chat/multimodal-input";
-import { COLOR_PROPERTIES, type ColorProperty, toHex } from "@/lib/colors";
+
 import { ArtifactActions } from "@/components/chat/artifact-actions";
-import { PageToolsPanel, type PageTool } from "@/components/chat/page-tools";
 import { siteHistoryKey } from "@/hooks/use-site-history";
 import {
 	DEFAULT_PREVIEW_SPLIT,
@@ -33,7 +31,7 @@ import {
 } from "@/components/chat/preview-resize-handle";
 
 import { DashboardHeaderActions, DashboardHeaderSiteMenu } from "@/components/chat/dashboard-header-actions";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+
 
 import Link from "next/link";
 
@@ -55,57 +53,26 @@ type SourceLocation = {
 };
 
 
-// The colours the preview sent, kept only when they are what they should be:
-// the message comes from the site's own page.
-function readColors(sent: unknown): SelectionColors | null {
-	if (!sent || typeof sent !== "object") {
-		return null;
-	}
-	const colors: SelectionColors = {};
-	for (const property of COLOR_PROPERTIES) {
-		const value = (sent as Record<string, unknown>)[property];
-		colors[property] = typeof value === "string" ? toHex(value) : null;
-	}
-	return colors;
-}
-
-
-// Everything the preview said about a picked element's colours (the bridge's
-// colorDetails): its colours, what it is in words, whether its background is
-// a picture, and the colours the page uses most. Null when the selection
-// came with none of it (a place for a new section).
-function readColorInfo(data: { colors?: unknown; picked?: unknown; picture?: unknown; palette?: unknown } | null | undefined): SelectionColorInfo | null {
-	const colors = readColors(data?.colors);
-	if (!colors) {
-		return null;
-	}
-	const palette = Array.isArray(data?.palette)
-		? data.palette.map((value) => (typeof value === "string" ? toHex(value) : null)).filter((value): value is string => Boolean(value)).slice(0, 10)
-		: [];
-	return {
-		colors,
-		picked: typeof data?.picked === "string" ? data.picked.slice(0, 80) : "",
-		picture: data?.picture === true,
-		palette,
-	};
-}
-
-
 export function Chat(
 	{
 		chatId,
 		initialMessages,
 		initialChatModel,
-		autoResume,
-		repoName,
+		autoResume
 	}: {
 		chatId: string;
 		initialMessages: ChatMessage[];
 		initialChatModel: string;
 		autoResume: boolean;
-		repoName: string | undefined;
 	}
 ) {
+
+
+	const repoName = "new-test-repo";
+
+
+
+
 
 
 	const router = useRouter();
@@ -119,7 +86,7 @@ export function Chat(
 	const [sourceLocation, setSourceLocation] = useState<SourceLocation | null>(null);
 	// What the preview said about the selected element's colours when it
 	// was picked: what the message box's colour panel shows.
-	const [colorInfo, setColorInfo] = useState<SelectionColorInfo | null>(null);
+
 	const codeSnippetRef = useRef(codeSnippet);
 	// A new section being built (Sections mode's "+"): where the place that
 	// is selected now will put it in the page's list of sections, and the
@@ -176,7 +143,7 @@ export function Chat(
 	// its editor mode. A page picked or added there is shown in the preview
 	// of this chat: nothing starts a new chat. A page just added also gets
 	// its starter line in the message box, unsent.
-	const [pagesDialog, setPagesDialog] = useState<null | "browse" | "new">(null);
+
 	// The page the preview shows ("/services/"; null: the home page), and a
 	// count that moves each time one is asked for (see RendererV2's pathToken).
 	// It can start on a page: ?preview=/address/ ("Open in editor" on the
@@ -192,16 +159,6 @@ export function Chat(
 	// <BlogPostEditor/>), and a count that opens its edit dialog. For the
 	// "Edit this post" button in the message box: the pill on the preview hides
 	// while the picker is on, so a selection on a post gets the button instead.
-	const [previewPost, setPreviewPost] = useState<{ path: string; title: string } | null>(null);
-	const [editPostRequest, setEditPostRequest] = useState(0);
-	const openPageInPreview = ({ path, title, created }: { path: string; title: string; created: boolean }) => {
-		setPagesDialog(null);
-		setPreviewPath(path);
-		setPreviewPathToken((token) => token + 1);
-		if (created) {
-			prefillDesign(path, title);
-		}
-	};
 	const [attachments, setAttachments] = useState<Attachment[]>([]);
 	const currentModelIdRef = useRef(selectedModelId);
 
@@ -245,11 +202,10 @@ export function Chat(
 	// A page tool is open (Open Graph, Accessibility Audit, Layout Shift):
 	// its panel takes the place of the conversation, beside the preview
 	// (components/chat/page-tools.tsx).
-	const [pageTool, setPageTool] = useState<PageTool | null>(null);
+
 	// A tool asked for the colour picker on the element it is selecting
 	// (hard-to-read text): counted up, and the message box opens the picker
 	// when the selection arrives.
-	const [colorsRequest, setColorsRequest] = useState(0);
 
 
 	const [renderStatus, setRendererStatus] = useState(undefined);
@@ -383,9 +339,7 @@ export function Chat(
 					unstable_serialize(getRepoChatHistoryPaginationKey(repoName))
 				);
 			}
-			// A harness run may have been charged; refresh the header balance.
-			mutate("/api/credits");
-			// ...and may have added a step to undo.
+			// A harness run may have added a step to undo.
 			if (repoName) {
 				mutate(siteHistoryKey(repoName));
 			}
@@ -502,7 +456,6 @@ export function Chat(
 				insertIndexRef.current = Number.isInteger(event.data.insertIndex) && event.data.insertIndex >= 0 ? event.data.insertIndex : null;
 				setCodeSnippet(event.data.value ?? "");
 				setSourceLocation(event.data.sourceLocation ?? null);
-				setColorInfo(readColorInfo(event.data));
 				clearClipboard();
 			}
 
@@ -556,41 +509,6 @@ export function Chat(
 		return () => window.removeEventListener("message", handleMessage);
 
 	}, []);
-
-
-	// Show the selected element in a colour being tried in the message box's
-	// colour picker (null puts it back). Only in the preview: the bridge sets
-	// it on the element as a style and nothing is written to the site.
-	const previewColor = useCallback((value: { property: ColorProperty; color: string } | null) => {
-		document.querySelector("iframe")?.contentWindow?.postMessage({ type: "HARNESS_COLOR_PREVIEW", value }, "*");
-	}, []);
-
-
-	// The selected element's colours as the page shows them now, asked of the
-	// preview after a colour change to see whether it shows. Null when the
-	// preview does not answer, or the element is no longer on the page.
-	const checkColors = useCallback(() => new Promise<SelectionColors | null>((resolve) => {
-		const frame = document.querySelector("iframe");
-		if (!frame?.contentWindow) {
-			resolve(null);
-			return;
-		}
-		const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-		const done = (colors: SelectionColors | null) => {
-			window.removeEventListener("message", onMessage);
-			window.clearTimeout(timer);
-			resolve(colors);
-		};
-		const onMessage = (event: MessageEvent) => {
-			if (event.source !== frame.contentWindow) return;
-			if (event.data?.type === "HARNESS_COLOR_COLORS" && event.data.value?.id === id) {
-				done(readColors(event.data.value.colors));
-			}
-		};
-		const timer = window.setTimeout(() => done(null), 2500);
-		window.addEventListener("message", onMessage);
-		frame.contentWindow.postMessage({ type: "HARNESS_COLOR_CHECK", value: { id } }, "*");
-	}), []);
 
 
 	// Clear react grab mode when a code snippet is selected
@@ -815,38 +733,6 @@ export function Chat(
 					)}
 
 
-					{/* The pages panel, in its editor mode. Mounted only while
-					    open: it reads the site's pages each time it opens. */}
-					{repoName && (
-						<Dialog
-							onOpenChange={(open) => {
-								if (!open) {
-									setPagesDialog(null);
-								}
-							}}
-							open={pagesDialog !== null}
-						>
-							<DialogContent
-								className="max-w-md gap-0 overflow-hidden p-0"
-								data-testid="pages-dialog"
-								// Escape in the name field cancels the field only.
-								// The dialog stays open; a second Escape closes it.
-								onEscapeKeyDown={(event) => {
-									const target = event.target as HTMLElement | null;
-									if (target?.closest('[data-testid="new-page-field"]')) {
-										event.preventDefault();
-									}
-								}}
-							>
-								<DialogTitle className="sr-only">Pages</DialogTitle>
-								<DialogDescription className="sr-only">
-									The pages of {repoName}. Add a page, or open one in the preview.
-								</DialogDescription>
-							</DialogContent>
-						</Dialog>
-					)}
-
-
 					<DashboardHeaderActions>
 						<ArtifactActions
 							isWebMode={isWebMode}
@@ -860,10 +746,8 @@ export function Chat(
 							setRefreshToken={setRefreshToken}
 							branchValue={branchValue}
 							// On a blog post the bar gains an "Edit post" button.
-							editPost={previewPost ? { title: previewPost.title, onEdit: () => setEditPostRequest((count) => count + 1) } : null}
+							editPost={null}
 							repoName={repoName}
-							onOpenTool={setPageTool}
-							onNewPage={repoName ? () => setPagesDialog("new") : undefined}
 						/>
 					</DashboardHeaderActions>
 
@@ -888,16 +772,6 @@ export function Chat(
 								{/* relative: a page tool's panel lies over the conversation
 								    (and not over the message box under it). */}
 								<div className="relative flex-1 min-h-0">
-								{pageTool && (
-									<PageToolsPanel
-										key={pageTool}
-										onAsk={setInput}
-										onClose={() => setPageTool(null)}
-										onOpenColors={() => setColorsRequest((count) => count + 1)}
-										onReload={() => setRefreshToken((token) => token + 1)}
-										tool={pageTool}
-									/>
-								)}
 								<div className="h-full overflow-y-auto">
 									<Messages
 										chatId={chatId}
@@ -912,6 +786,10 @@ export function Chat(
 									/>
 								</div>
 								</div>
+
+
+
+
 								{/* max-w-4xl: same cap as the messages above, for when the chat is dragged wide */}
 								<div className="relative mx-auto flex w-full max-w-4xl shrink-0 flex-row items-end gap-2 px-4">
 									<MultimodalInput
@@ -921,7 +799,7 @@ export function Chat(
 										codeSnippet={codeSnippet}
 										// A selection on a blog post gets an "Edit this
 										// post" button beside it (see previewPost).
-										editPost={previewPost ? { title: previewPost.title, onEdit: () => setEditPostRequest((count) => count + 1) } : null}
+										editPost={null}
 										input={input}
 										messages={messages}
 										onModelChange={setSelectedModelId}
@@ -931,24 +809,17 @@ export function Chat(
 										setAttachments={setAttachments}
 										setCodeSnippet={setCodeSnippet}
 										setSourceLocation={setSourceLocation}
-										// The colour button (see "Colours" in
-										// multimodal-input.tsx): the selected element's
-										// colours, trying one on it in the preview,
-										// reading them back after a change, and Select,
-										// which the button turns on to pick something.
-										colorInfo={codeSnippet ? colorInfo : null}
-										onColorPreview={previewColor}
-										onColorCheck={checkColors}
-										colorsRequest={colorsRequest}
-										quiet={pageTool !== null}
-										picking={reactGrabActive}
-										onPickingChange={setReactGrabActive}
+
 										setInput={setInput}
 										setMessages={setMessages}
 										status={status}
 										stop={stop}
 									/>
 								</div>
+
+
+
+
 							</div>
 						</div>
 

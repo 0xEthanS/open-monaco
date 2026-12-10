@@ -38,9 +38,7 @@ import {
 	user,
 	vote,
 } from "@/lib/db/schema";
-import { generateHashedPassword } from "@/lib/db/utils";
 import type { RunStep } from "@/services/dev-environment/run-steps";
-import { type AccountType, STARTING_CREDITS_BY_ACCOUNT_TYPE } from "@/lib/credits";
 
 
 
@@ -60,51 +58,18 @@ import { type AccountType, STARTING_CREDITS_BY_ACCOUNT_TYPE } from "@/lib/credit
 const client = postgres(process.env.POSTGRES_URL!);
 const db = drizzle(client);
 
-export async function getUser(email: string): Promise<User[]> {
+
+
+// The built-in local user (lib/auth/local-user.ts). Creates its row if it is
+// not there yet; does nothing if it is.
+export async function ensureUser({ id, email }: { id: string; email: string }) {
 	try {
-		return await db.select().from(user).where(eq(user.email, email));
+		await db.insert(user).values({ id, email }).onConflictDoNothing({ target: user.id });
 	} catch (_error) {
-		throw new ChatSDKError(
-			"bad_request:database",
-			"Failed to get user by email"
-		);
+		throw new ChatSDKError("bad_request:database", "Failed to create the local user");
 	}
 }
 
-// accountType: "regular" unless the admin's new-user form says otherwise
-// (public sign-up always makes a regular account). The starting balance is
-// the type's own, set here: the column's default is the regular one.
-export async function createUser(email: string, password: string, accountType: AccountType = "regular") {
-	const hashedPassword = generateHashedPassword(password);
-
-	try {
-		return await db.insert(user).values({
-			email,
-			password: hashedPassword,
-			accountType,
-			creditBalance: STARTING_CREDITS_BY_ACCOUNT_TYPE[accountType],
-		});
-	} catch (_error) {
-		throw new ChatSDKError("bad_request:database", "Failed to create user");
-	}
-}
-
-export async function createGuestUser() {
-	const email = `guest-${Date.now()}`;
-	const password = generateHashedPassword(generateUUID());
-
-	try {
-		return await db.insert(user).values({ email, password }).returning({
-			id: user.id,
-			email: user.email,
-		});
-	} catch (_error) {
-		throw new ChatSDKError(
-			"bad_request:database",
-			"Failed to create guest user"
-		);
-	}
-}
 
 export async function saveChat({
 	id,
@@ -185,32 +150,30 @@ export async function deleteAllChatsByUserId({ userId }: { userId: string }) {
 
 
 
-
-
-
 export async function getChatsByUserId({
 	id,
 	limit,
 	startingAfter,
 	endingBefore,
+	allUsers = false,
 }: {
 	id: string;
 	limit: number;
 	startingAfter: string | null;
 	endingBefore: string | null;
+	// Every chat, whoever made it (there is no sign-in, so the app shows all).
+	allUsers?: boolean;
 }) {
 	try {
 		const extendedLimit = limit + 1;
+
+		const owner = allUsers ? undefined : eq(chat.userId, id);
 
 		const query = (whereCondition?: SQL<any>) =>
 			db
 				.select()
 				.from(chat)
-				.where(
-					whereCondition
-						? and(whereCondition, eq(chat.userId, id))
-						: eq(chat.userId, id)
-				)
+				.where(and(whereCondition, owner))
 				.orderBy(desc(chat.createdAt))
 				.limit(extendedLimit);
 
@@ -263,9 +226,6 @@ export async function getChatsByUserId({
 		);
 	}
 }
-
-
-
 
 
 
@@ -579,39 +539,6 @@ export async function updateChatTitleById({
 	}
 }
 
-export async function getMessageCountByUserId({
-	id,
-	differenceInHours,
-}: {
-	id: string;
-	differenceInHours: number;
-}) {
-	try {
-		const twentyFourHoursAgo = new Date(
-			Date.now() - differenceInHours * 60 * 60 * 1000
-		);
-
-		const [stats] = await db
-			.select({ count: count(message.id) })
-			.from(message)
-			.innerJoin(chat, eq(message.chatId, chat.id))
-			.where(
-				and(
-					eq(chat.userId, id),
-					gte(message.createdAt, twentyFourHoursAgo),
-					eq(message.role, "user")
-				)
-			)
-			.execute();
-
-		return stats?.count ?? 0;
-	} catch (_error) {
-		throw new ChatSDKError(
-			"bad_request:database",
-			"Failed to get message count by user id"
-		);
-	}
-}
 
 export async function createStreamId({
 	streamId,
@@ -704,29 +631,6 @@ export async function getAdminSiteOverview() {
 	}
 }
 
-export async function getUserCount() {
-	try {
-		const [row] = await db.select({ count: count(user.id) }).from(user);
-		return row?.count ?? 0;
-	} catch (_error) {
-		throw new ChatSDKError("bad_request:database", "Failed to count users");
-	}
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -735,33 +639,6 @@ export async function getUserCount() {
 ////////////////////////////////////////////////////////////////////
 ////////////////////////////////// New Query
 ////////////////////////////////////////////////////////////////////
-
-
-// Returns true only if the given user owns the given repo (website).
-// This is the server-side authorization gate: the repoName arriving from a
-// URL is untrusted, so every repo-scoped read/write must pass through here.
-export async function userOwnsRepo({
-	userId,
-	repoName,
-}: {
-	userId: string;
-	repoName: string;
-}): Promise<boolean> {
-	try {
-		const [row] = await db
-			.select({ name: repo.name })
-			.from(repo)
-			.where(and(eq(repo.userId, userId), eq(repo.name, repoName)))
-			.limit(1);
-
-		return Boolean(row);
-	} catch (_error) {
-		throw new ChatSDKError(
-			"bad_request:database",
-			"Failed to verify repo ownership"
-		);
-	}
-}
 
 
 // Lists every repo (website) owned by a user, newest first. Drives the
@@ -831,28 +708,7 @@ export async function unlinkRepo({ name }: { name: string }) {
 }
 
 
-// Admin-only listing: every site in the system plus the email of the user who
-// owns each one. Drives the admin dashboard ("see all websites and the users
-// they're associated with"). Regular users never call this.
-export async function getAllReposWithOwners() {
-	try {
-		return await db
-			.select({
-				name: repo.name,
-				createdAt: repo.createdAt,
-				ownerId: user.id,
-				ownerEmail: user.email,
-			})
-			.from(repo)
-			.innerJoin(user, eq(repo.userId, user.id))
-			.orderBy(desc(repo.createdAt));
-	} catch (_error) {
-		throw new ChatSDKError(
-			"bad_request:database",
-			"Failed to get all repos with owners"
-		);
-	}
-}
+
 
 
 // Repo-scoped clone of getChatsByUserId. The only difference is the base
@@ -1028,89 +884,12 @@ export async function deleteMessagesByChatIdAfterTimestampReturningIds({
 }
 
 
-////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////
 
 
 
-
-
-
-
-
-// ADD THIS TO lib/db/queries.ts
-//
-// Requires these to already be imported at the top of the file (they are, given
-// getAdminSiteOverview already uses `max`, and the rest are original imports):
-//   from "drizzle-orm":   and? no — needs: asc, count, eq, max
-//   from schema:          chat, message, repo, user
-//
-// Powers Section 1 of the admin panel: one row per registered user, with the
-// site / chat / message counts and last-activity derived from their chats.
 // Note the User table has no createdAt column, so "joined date" isn't available
 // without a migration — see the note in the chat if you want that.
 
-export async function getAllUsersWithStats() {
-	try {
-		const users = await db
-			.select({
-				id: user.id,
-				email: user.email,
-				accountType: user.accountType,
-				creditBalance: user.creditBalance,
-				usageCostUsd: user.usageCostUsd,
-			})
-			.from(user)
-			.orderBy(asc(user.email));
-
-		// Sites owned, per user.
-		const siteCounts = await db
-			.select({ userId: repo.userId, siteCount: count(repo.name) })
-			.from(repo)
-			.groupBy(repo.userId);
-
-		// Chats started, per user.
-		const chatCounts = await db
-			.select({ userId: chat.userId, chatCount: count(chat.id) })
-			.from(chat)
-			.groupBy(chat.userId);
-
-		// Messages + last activity, per user — messages join through chat, so we
-		// group the message-side aggregates by the chat's owner.
-		const messageStats = await db
-			.select({
-				userId: chat.userId,
-				messageCount: count(message.id),
-				lastActivity: max(message.createdAt),
-			})
-			.from(message)
-			.innerJoin(chat, eq(message.chatId, chat.id))
-			.groupBy(chat.userId);
-
-		const siteMap = new Map(siteCounts.map((s) => [s.userId, s.siteCount]));
-		const chatMap = new Map(chatCounts.map((c) => [c.userId, c.chatCount]));
-		const msgMap = new Map(messageStats.map((m) => [m.userId, m]));
-
-		return users.map((u) => ({
-			id: u.id,
-			email: u.email,
-			// Credits left (1 credit = $0.01) and what their harness runs have
-			// really cost in agent usage, in US dollars.
-			accountType: u.accountType,
-			creditBalance: u.creditBalance,
-			usageCostUsd: u.usageCostUsd,
-			siteCount: siteMap.get(u.id) ?? 0,
-			chatCount: chatMap.get(u.id) ?? 0,
-			messageCount: msgMap.get(u.id)?.messageCount ?? 0,
-			lastActivity: msgMap.get(u.id)?.lastActivity ?? null,
-		}));
-	} catch (_error) {
-		throw new ChatSDKError(
-			"bad_request:database",
-			"Failed to get all users with stats"
-		);
-	}
-}
 
 
 
@@ -1140,71 +919,6 @@ export async function getRepoByName(name: string) {
 		);
 	}
 }
-
-
-
-
-
-////////////////////////////////// Credits
-////////////////////////////////////////////////////////////////////
-
-
-// The user's credit balance (1 credit = $0.01), shown in the chat header.
-export async function getCreditBalanceByUserId({ userId }: { userId: string }) {
-	try {
-		const [row] = await db
-			.select({ creditBalance: user.creditBalance })
-			.from(user)
-			.where(eq(user.id, userId))
-			.limit(1);
-
-		return row?.creditBalance ?? 0;
-	} catch (_error) {
-		throw new ChatSDKError(
-			"bad_request:database",
-			"Failed to get credit balance"
-		);
-	}
-}
-
-
-// Charges one harness run: takes the flat fee off the user's balance and adds
-// what the run actually cost to their usage total (admin tracking). Both are
-// relative updates in one statement, so concurrent runs can't lose a charge.
-// Nothing is blocked here: the harness tool refuses to start a run at zero
-// credits, and a run that starts with less than the fee takes the balance
-// below zero.
-export async function chargeHarnessRun({
-	userId,
-	credits,
-	usageCostUsd,
-}: {
-	userId: string;
-	credits: number;
-	usageCostUsd: number;
-}) {
-	try {
-		const [row] = await db
-			.update(user)
-			.set({
-				creditBalance: sql`${user.creditBalance} - ${credits}`,
-				usageCostUsd: sql`${user.usageCostUsd} + ${usageCostUsd}`,
-			})
-			.where(eq(user.id, userId))
-			.returning({
-				creditBalance: user.creditBalance,
-				usageCostUsd: user.usageCostUsd,
-			});
-
-		return row ?? null;
-	} catch (_error) {
-		throw new ChatSDKError(
-			"bad_request:database",
-			"Failed to charge harness run"
-		);
-	}
-}
-
 
 
 
@@ -1535,25 +1249,6 @@ export async function getAgentRuns({ limit = 200 }: { limit?: number } = {}) {
 		} catch (_second) {
 			throw new ChatSDKError("bad_request:database", "Failed to get agent runs");
 		}
-	}
-}
-
-
-// What an account's agent runs have really cost over the last 24 hours, in
-// USD. Read before each run to enforce DAILY_AGENT_SPEND_LIMIT_USD.
-export async function getAgentSpendLastDay({ userId }: { userId: string }) {
-	try {
-		const [row] = await db
-			.select({ total: sql<number>`coalesce(sum(${agentRun.costUsd}), 0)::float8` })
-			.from(agentRun)
-			.where(and(
-				eq(agentRun.userId, userId),
-				gte(agentRun.startedAt, sql`now() - interval '24 hours'`)
-			));
-
-		return Number(row?.total ?? 0);
-	} catch (_error) {
-		throw new ChatSDKError("bad_request:database", "Failed to get agent spend");
 	}
 }
 

@@ -17,7 +17,7 @@ Status: in active development. Parts of the system are new and some paths are no
 
 ### Accounts and services
 
-The core flow (sign in, open a site, change it in chat, publish) needs:
+The core flow (open a site, change it in chat, publish) needs:
 
 - **PostgreSQL.** Users, sites, chats, messages, agent runs and the rest of the app's data (Drizzle ORM).
 - **A GitHub organisation** that holds the sites' repositories. Each site is one repository with a `main` branch.
@@ -71,18 +71,17 @@ If `POSTGRES_URL` is unset the script skips the migrations rather than failing, 
 If you also have a production database, set `PRODUCTION_POSTGRES_HOST` to its host name. `pnpm db:migrate`, `db:push` and `db:up` then refuse to change it from your machine unless you set `ALLOW_PRODUCTION_MIGRATE=1` (`lib/db/target.ts`), and the app logs at startup whether a local run is pointed at production data.
 
 
-### 4. Set up authentication
+### 4. Set the harness secret
 
-Sign-in uses Auth.js (`next-auth` v5) with email and password (`lib/auth/auth.ts`).
+There is no sign-in. Everyone who can reach the app sees every site and chat, and everything they do is recorded as one built-in local user (`lib/auth/local-user.ts`), whose row is created in the `User` table on first use.
 
-- Set `AUTH_SECRET` to a long random string, for example:
+> **Warning:** anyone who can open the app can run the coding agent (spending your Anthropic credit) and publish to your sites' `main` branches. Run it on your own machine, or put it behind your own access control (a VPN, an authenticating proxy, Vercel's deployment protection) before exposing it.
 
-  ```bash
-  openssl rand -base64 32
-  ```
+Set `HARNESS_SECRET` to a long random string. It derives each sandbox's opencode password (`services/dev-environment/config.ts`). For example:
 
-  The same secret also derives each sandbox's opencode password, unless you set `HARNESS_SECRET` (`services/dev-environment/config.ts`).
-- Set `ADMIN_EMAIL` to the email address of the account that should be the admin. There is one admin, identified by this address (`lib/auth/admin.ts`). If it is unset, nobody is an admin.
+```bash
+openssl rand -base64 32
+```
 
 
 ### 5. Set up GitHub
@@ -127,31 +126,21 @@ Set these only if you need the feature. See `.env.example` for each.
 - **Resumable chat streams:** `REDIS_URL`.
 
 
-### 9. Create the first account
-
-Public sign-up is switched off (`REGISTRATION_ENABLED = false` in `lib/constants.ts`). The admin creates accounts from the **Users** section of the admin dashboard (`/dashboard/admin`), but the admin needs an account to sign in first.
-
-> **Not documented yet:** how the first account is meant to be created. There is no seed script. One way that follows from the code: temporarily set `REGISTRATION_ENABLED` to `true`, register at `/register` with the address you put in `ADMIN_EMAIL`, then set it back to `false`.
-
-New accounts are "regular" (starting with 20,000 credits) or "preview" (2,000 credits); each completed agent run costs a flat fee in credits, and each account's real model spend is capped per 24 hours (`lib/credits.ts`). The admin is exempt from both.
-
-
-### 10. Run the app
+### 9. Run the app
 
 ```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and sign in.
+Open [http://localhost:3000](http://localhost:3000). There is no sign-in: the dashboard is at `/dashboard`.
 
 
-### 11. Add a site
+### 10. Add a site
 
 A site is a Next.js website in a repository in your GitHub organisation, owned by one user (the `Repo` table).
 
 1. Make sure the GitHub App is installed on the repository.
-2. On `/dashboard/admin`, in **Websites**, link the repository to a user. This creates a Vercel project for the repository, deploys it, and records the owner.
-3. The owner then opens the site from their dashboard. The first open of a site creates its sandbox, clones the repository and installs its packages, so it takes longer than later opens.
+2s. The owner then opens the site from their dashboard. The first open of a site creates its sandbox, clones the repository and installs its packages, so it takes longer than later opens.
 
 The admin dashboard can also rebuild a site's environment (deletes the sandbox and everything unpublished in it), unlink a site, and scan a site's code with React Doctor.
 
@@ -167,8 +156,7 @@ The core flow does not work without these:
 | Variable | What it is |
 |---|---|
 | `POSTGRES_URL` | PostgreSQL connection string. |
-| `AUTH_SECRET` | Auth.js signing secret. Also derives the sandboxes' opencode passwords unless `HARNESS_SECRET` is set. |
-| `ADMIN_EMAIL` | Email address of the single admin account. |
+| `HARNESS_SECRET` | Derives the sandboxes' opencode passwords. (`AUTH_SECRET`, its old name, is still read.) |
 | `ANTHROPIC_API_KEY` | Anthropic key for the chat model (and the sandboxes, unless `SANDBOX_ANTHROPIC_API_KEY` is set). |
 | `GITHUB_ORGANIZATION` | The GitHub organisation that holds the site repositories. |
 | `GITHUB_PAT` | GitHub token for the app's own GitHub API calls. |
@@ -210,7 +198,6 @@ pnpm test:unit    # unit tests in tests/unit (about a minute, no network)
 | `app/api/chat/route.ts` | The chat route. It calls `ai/tools/harness-interface.ts`, which runs the agent through `runAgent()`; `ai/tools/harness-prompt.ts` builds what the agent is told. |
 | `components/chat/changes-dialog.tsx` | Reviewing, publishing and discarding changes. |
 | `components/chat/page-tools.tsx`, `lib/page-tools/` | The page tools (Open Graph, Accessibility Audit, Layout Shift). |
-| `app/dashboard/admin/` | The admin dashboard. |
 | `services/ci-cd/` | GitHub and Vercel calls used when a site is linked or created. |
 | `lib/db/` | Drizzle schema, queries and migrations. |
 | `legacy/` | Retired code (earlier sandbox routes, the E2B and Vercel Sandbox paths), kept for reference only. It is not served and not type-checked. See `legacy/README.md`. |

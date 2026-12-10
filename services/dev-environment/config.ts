@@ -209,6 +209,8 @@ export function repoUrlFor(repoName: string) {
 
 // The opencode server password is derived, not stored: the server can rebuild
 // it for any sandbox name, and nothing extra lives in the database.
+// AUTH_SECRET is the old name, from when the app had sign-in; it is still read
+// so an existing deployment's sandboxes keep the passwords they were given.
 export function opencodePasswordFor(sandboxName: string) {
 	const secret = process.env.HARNESS_SECRET || process.env.AUTH_SECRET || "";
 	return createHmac("sha256", secret).update(`opencode:${sandboxName}`).digest("hex").slice(0, 32);

@@ -16,11 +16,9 @@ import { Button } from "@/components/ui/button";
 export const PreviewAttachment = (
 	{
 		attachment,
-		isUploading = false,
 		onRemove,
 	}: {
 		attachment: Attachment;
-		isUploading?: boolean;
 		onRemove?: () => void;
 	}
 ) => {
@@ -59,16 +57,7 @@ export const PreviewAttachment = (
 				</div>
 			)}
 
-			{isUploading && (
-				<div
-					className="absolute inset-0 flex items-center justify-center bg-black/50"
-					data-testid="input-attachment-loader"
-				>
-					<Loader size={16} />
-				</div>
-			)}
-
-			{onRemove && !isUploading && (
+			{onRemove && (
 				<Button
 					className="absolute top-0.5 right-0.5 size-4 rounded-full p-0 opacity-0 transition-opacity group-hover:opacity-100"
 					onClick={onRemove}
