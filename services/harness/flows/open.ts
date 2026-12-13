@@ -6,13 +6,14 @@
 import "server-only";
 
 import { store } from "../app";
-import { PREVIEW_PORT, sandboxNameFor } from "../config";
+import { sandboxNameFor } from "../config";
 import { BEAT_DIR, BEAT_MARK, RUN_LOCK, USE_MARK } from "../constants";
 import { devSandboxes } from "../providers";
 import { type DevSandbox, DevSandboxStuckError } from "../providers/types";
 import { editorMarkName, parseIdleEditorCheck, shouldStopIdleEditor, UNKNOWN_EDITOR } from "../rest";
+import { runLockActivity } from "../run-lock-owner";
 import { listChangedFiles, syncWithMain } from "../steps/git";
-import { ensurePreviewHealthy, ensureProcesses } from "../steps/processes";
+import { ensurePreviewHealthy, ensureProcesses, previewUrlFor } from "../steps/processes";
 import { recordCopy } from "../steps/recorded-copy";
 import { readRunLock, runLockIsDead } from "../steps/run-lock";
 import { recordRun } from "../steps/run-record";
@@ -141,7 +142,7 @@ async function openSteps(sandbox: DevSandbox, repoName: string, editor: unknown,
 
 	return {
 		sandboxName: sandbox.name,
-		previewUrl: sandbox.domain(PREVIEW_PORT),
+		previewUrl: previewUrlFor(sandbox),
 		changedFiles: changes,
 		sync,
 		...(startNote ? { startNote } : {}),
@@ -304,10 +305,9 @@ export async function getRunStatus(repoName: string): Promise<RunStatus> {
 	}
 
 
-	const activity = lock.owner === "publish" || lock.owner === "discard" || lock.owner === "history" || lock.owner === "edit" || lock.owner === "stop"
-		? lock.owner
-		: lock.owner.startsWith("blog:") ? "blog" : "change";
-	return { busy: true, activity, seconds: lock.ageSeconds };
+	// What holds it, by the owner's name (run-lock-owner.ts): "change" only
+	// for an agent run, never for a save, a go-back or an undo.
+	return { busy: true, activity: runLockActivity(lock.owner), seconds: lock.ageSeconds };
 
 
 }

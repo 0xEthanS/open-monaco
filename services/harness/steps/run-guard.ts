@@ -6,7 +6,7 @@
 import "server-only";
 
 import { RUN_GUARD_HELPER } from "../helpers/run-guard";
-import { NEXT_PORT } from "../config";
+import { NEXT_PORT, projectKind } from "../config";
 import type { DevSandbox } from "../providers/types";
 import { runHelper } from "./run-helper";
 import { noteEvent } from "./sandbox";
@@ -50,6 +50,19 @@ export async function runGuard<T>(sandbox: DevSandbox, command: "before" | "afte
 		noteEvent(sandbox, "agent", "Run guard did not run", `${command}: ${error instanceof Error ? error.message : String(error)}`);
 		return null;
 	}
+}
+
+
+
+// "before", for an agent run. The guard's checks are a website's (the
+// type-check, lint and pages answered by `next dev`): a folder of files
+// (HARNESS_PROJECT=files) has none of them, so its runs are not judged
+// (null, as when the guard could not run).
+export async function guardBeforeRun(sandbox: DevSandbox): Promise<GuardBefore | null> {
+	if (projectKind() === "files") {
+		return null;
+	}
+	return runGuard<GuardBefore>(sandbox, "before", { port: NEXT_PORT });
 }
 
 

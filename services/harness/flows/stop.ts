@@ -7,7 +7,7 @@ import "server-only";
 import { store } from "../app";
 import { RUN_LOCK_STALE_MS } from "../config";
 import { RUN_LOCK } from "../constants";
-import { stopAgent } from "../steps/opencode";
+import { stopAgent } from "../steps/agent";
 import { restoreCheckpoint } from "../steps/run-checkpoint";
 import { isAgentLockOwner, readRunLock } from "../steps/run-lock";
 import { recordRun } from "../steps/run-record";

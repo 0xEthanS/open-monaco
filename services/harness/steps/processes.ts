@@ -8,6 +8,7 @@ import "server-only";
 import { PREVIEW_UNSEEN_LIMIT_MS } from "../preview/preview-idle";
 import { BRIDGE_SCRIPT } from "../sandbox-scripts/bridge-script";
 import {
+	agentName,
 	APP_DIR,
 	NEXT_PORT,
 	OPENCODE_BIN,
@@ -16,6 +17,7 @@ import {
 	PREVIEW_PORT,
 	PREVIEW_RESTART_ATTEMPTS,
 	PREVIEW_RESTART_COOLDOWN_MS,
+	projectKind,
 	TOOLS_DIR,
 } from "../config";
 import { AXE_CORE_VERSION, OPENCODE_INSTALL, PREVIEW_RESTART_MARKER } from "../constants";
@@ -53,6 +55,14 @@ async function startNextDev(sandbox: DevSandbox) {
 
 
 export async function ensureProcesses(sandbox: DevSandbox) {
+
+
+	// A folder of files (HARNESS_PROJECT=files) has nothing to run: no dev
+	// server, so no preview proxy, and Claude Code (the only agent it can
+	// have, see ensureSetup) needs no server either.
+	if (projectKind() === "files") {
+		return;
+	}
 
 
 	// Refresh the tool scripts every time so code changes reach existing envs.
@@ -132,7 +142,9 @@ export async function ensureProcesses(sandbox: DevSandbox) {
 	}
 
 
-	if (!isUp("opencode")) {
+	// Claude Code (HARNESS_AGENT=claude-code) has no server: each run starts
+	// `claude` and waits for it (steps/claude-code.ts).
+	if (agentName() === "opencode" && !isUp("opencode")) {
 		// A sandbox set up before the version was pinned (or before it was
 		// raised) moves to the pinned release here, while opencode is down.
 		// If the download fails it starts on the release it already has.
@@ -157,7 +169,7 @@ export async function ensureProcesses(sandbox: DevSandbox) {
 		// wait_for <max seconds per attempt> <curl args...>
 		`wait_for() { m=$1; shift; for i in $(seq 1 90); do c=$(curl -s -o /dev/null -m $m -w "%{http_code}" "$@"); [ "$c" != "000" ] && return 0; sleep 1; done; echo "timeout: $*" >&2; return 1; }`,
 		`wait_for 5 http://localhost:${PREVIEW_PORT}/__harness/bridge.js`,
-		`wait_for 10 -u opencode:${password} http://localhost:${OPENCODE_PORT}/global/health`,
+		agentName() === "opencode" ? `wait_for 10 -u opencode:${password} http://localhost:${OPENCODE_PORT}/global/health` : "",
 		// The first page request triggers Next's compile; allow it time.
 		`wait_for 120 http://localhost:${PREVIEW_PORT}/`,
 	].join("\n"));
@@ -191,6 +203,12 @@ export async function previewStatus(sandbox: DevSandbox) {
 
 
 export async function ensurePreviewHealthy(sandbox: DevSandbox, hasLocalChanges: boolean) {
+
+
+	// No preview in a folder of files (HARNESS_PROJECT=files).
+	if (projectKind() === "files") {
+		return;
+	}
 
 
 	const status = await previewStatus(sandbox);
@@ -259,6 +277,11 @@ export const BULK_CHANGE_FILES = 50;
 
 export async function restartPreviewClean(sandbox: DevSandbox) {
 
+	// No dev server in a folder of files (HARNESS_PROJECT=files).
+	if (projectKind() === "files") {
+		return;
+	}
+
 	await sh(sandbox, [
 		// [n]ext: so the pattern doesn't match this script's own command line.
 		`pkill -f "[n]ext dev"; pkill -f "[n]ext-server"; sleep 1`,
@@ -272,4 +295,19 @@ export async function restartPreviewClean(sandbox: DevSandbox) {
 	await sh(sandbox, `for i in $(seq 1 90); do c=$(curl -s -o /dev/null -m 120 -w "%{http_code}" http://localhost:${NEXT_PORT}/); [ "$c" != "000" ] && exit 0; sleep 1; done; exit 1`);
 	console.log("---------- Dev Env Preview Restarted After Bulk Change: ", sandbox.name);
 
+}
+
+
+
+
+
+
+// ============================================
+// 3d. Where the preview is
+//     A folder of files (HARNESS_PROJECT=files) has none: "" (an empty
+//     address), so DevEnvironmentInfo keeps its shape and a caller that
+//     checks the address before showing a frame shows nothing.
+// ============================================
+export function previewUrlFor(sandbox: DevSandbox) {
+	return projectKind() === "files" ? "" : sandbox.domain(PREVIEW_PORT);
 }

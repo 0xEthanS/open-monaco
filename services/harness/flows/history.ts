@@ -1,13 +1,15 @@
 // @/services/harness/flows/history.ts
 //
 // The site's timeline for the actions bar (undo and redo), and loading an
-// earlier publish back into the editor.
+// earlier publish back into the editor (for a folder of files: going back
+// to a saved version).
 
 import "server-only";
 
-import { APP_DIR, EDITABLE_PATHS } from "../config";
+import { APP_DIR, EDITABLE_PATHS, projectKind } from "../config";
 import { DEV_ENV_STOPPED_MESSAGE, LOCKFILES } from "../constants";
 import * as timeline from "../history";
+import { versionTitle } from "../project-versions";
 import { listChangedFiles, restoreProtectedPaths, syncWithMain } from "../steps/git";
 import {
 	alignHistory,
@@ -28,6 +30,8 @@ import type { HistoryView, LoadVersionResult } from "../types";
 import {
 	isCommitSha,
 	loadVersionScript,
+	VERSION_MAIN_FILES,
+	VERSION_MAIN_SITE,
 	VERSION_NOT_FOUND,
 	VERSION_NOT_ON_MAIN,
 	VERSION_OTHER_LAYOUT,
@@ -140,12 +144,23 @@ export async function stepHistory(repoName: string, direction: "undo" | "redo"):
 // Only EDITABLE_PATHS are loaded. The rest of the repo (packages, the site's
 // backend code) stays at what main has now, as Publish would refuse an older
 // copy of it anyway.
+//
+// A folder of files (HARNESS_PROJECT=files) goes back to one of its saved
+// versions the same way: `sha` must be one of the folder's own main's
+// commits (listVersions), the whole folder is made to equal it (ignored
+// files are left alone), and it is one step on the undo timeline, with
+// what was there before kept as the step before it. main keeps every
+// version: saving after this adds a new one on top. There is no sync, no
+// preview to check and nothing to roll back for.
 export async function loadSiteVersion(
 	repoName: string,
 	sha: string,
 	// The user's time zone, for the day in the undo step's name.
 	timeZone?: unknown
 ): Promise<LoadVersionResult> {
+
+
+	const filesProject = projectKind() === "files";
 
 
 	if (!isCommitSha(sha)) {
@@ -187,9 +202,11 @@ export async function loadSiteVersion(
 		const before = await listChangedFiles(sandbox);
 
 
-		const load = await sh(sandbox, loadVersionScript(APP_DIR, sha, EDITABLE_PATHS));
+		const load = await sh(sandbox, filesProject
+			? loadVersionScript(APP_DIR, sha, ["."], VERSION_MAIN_FILES)
+			: loadVersionScript(APP_DIR, sha, EDITABLE_PATHS, VERSION_MAIN_SITE));
 		if (load.exitCode === VERSION_NOT_FOUND || load.exitCode === VERSION_NOT_ON_MAIN) {
-			throw new Error("That version could not be found in this site's history.");
+			throw new Error(`That version could not be found in this ${filesProject ? "project" : "site"}'s history.`);
 		}
 		if (load.exitCode === VERSION_OTHER_LAYOUT) {
 			throw new Error("That version is from before this site was moved to its current layout, so it can't be loaded into the editor. Nothing was changed.");
@@ -222,7 +239,8 @@ export async function loadSiteVersion(
 		// server does not come up at all. Such a version is not left in the
 		// editor. The working copy goes back to how it was (the run guard's
 		// restore, as Undo does) and the user is told.
-		const status = await previewStatus(sandbox);
+		// (A folder of files has no preview: nothing to check.)
+		const status = filesProject ? 200 : await previewStatus(sandbox);
 		if (!(status > 0 && status < 500)) {
 			console.log("---------- Dev Env Load Version Rolled Back (repo, sha, status): ", repoName, sha.slice(0, 7), status);
 			const back = beforeTree ? await runGuard<{ restored: string[] }>(sandbox, "undo", { tree: beforeTree }) : null;
@@ -240,7 +258,15 @@ export async function loadSiteVersion(
 
 		const when = await sh(sandbox, `cd ${APP_DIR} && git show -s --format=%cI ${sha}`);
 		const day = versionDay(when.stdout.trim(), timeZone);
-		await historySafe(() => recordHistoryStep(sandbox, { label: `Load version${day ? ` from ${day}` : ""}`, kind: "change" }));
+		// A folder of files may save several versions a day: its step is
+		// named by the version's own title.
+		const title = filesProject
+			? versionTitle((await sh(sandbox, `cd ${APP_DIR} && git show -s --format=%B ${sha}`)).stdout)
+			: "";
+		const label = filesProject
+			? `Go back to version${title ? `: ${title}` : day ? ` from ${day}` : ""}`
+			: `Load version${day ? ` from ${day}` : ""}`;
+		await historySafe(() => recordHistoryStep(sandbox, { label, kind: "change" }));
 		console.log("---------- Dev Env Load Version (repo, sha, files): ", repoName, sha.slice(0, 7), files.length);
 
 

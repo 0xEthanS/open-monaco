@@ -12,7 +12,7 @@ Harness-UI is a Next.js 16 app. Each site has one sandbox on Modal (its "dev env
 - Debug logs use `console.log("---------- Label: ", value)`. When a log is no longer needed, comment it out instead of deleting it.
 - New sandbox, renderer and harness work goes in the current path: `services/harness/` (its browser half, the preview, is `services/harness/preview/`) and `app/api/devenv/`. The older paths are kept for reference only and are not served: the E2B and earlier sandbox routes now live in `legacy/api/`, the Vercel Sandbox provider in `legacy/dev-environment-vercel/` and the other Vercel Sandbox code (`runHarness`, the old new-site check) in `legacy/vercel-sandbox/` (see `legacy/README.md`; `legacy/` is not type-checked, and Vercel Sandbox is not used anywhere), alongside `renderer.tsx`, `runHarness` and `services/react-grab/*`. Anything put back under `app/api/` must call `authorizeRepo` first.
 - Anything drawn inside the preview (an outline, label, button or card made by `bridge-script.ts`) follows `.claude/skills/preview-tool-design/` (the `preview-tool-design` skill): use the `look*` helpers, never a colour, border or shadow written by hand. Read its `design.md` first.
-- Code written into the sandbox (`proxy-script.ts`, `bridge-script.ts`, `fresh-styles-script.ts`, `providers/modal/supervisor-script.ts`) lives in `String.raw` template strings, so it can't contain backticks or `${`. Run `node --check` on it after editing.
+- Code written into the sandbox (`proxy-script.ts`, `bridge-script.ts`, `fresh-styles-script.ts`, `providers/modal/supervisor-script.ts`, `providers/docker/proxy.ts`, `providers/docker/image.ts`) lives in `String.raw` template strings, so it can't contain backticks or `${`. Run `node --check` on it after editing.
 
 ## Commands
 
@@ -31,7 +31,7 @@ Use `pnpm`, not npm or yarn. Secrets live in `.env.local`. Never commit it.
 
 - `components/chat/chat.tsx`: `<Chat/>`, the shared state hub
 - `services/harness/` + `app/api/devenv/`: the dev environment (sandbox lifecycle, proxy, agent, git sync/publish/discard). It must stay copyable: only `app.ts` and `preview/app.ts` may import from the app, imports inside it are relative, and flows call steps, never the reverse (`services/harness/README.md`; `tests/unit/harness-boundary.test.ts` checks the imports)
-- `services/harness/providers/`: the sandbox service behind one interface; `modal/` is the provider (the retired Vercel Sandbox provider is in `legacy/dev-environment-vercel/`)
+- `services/harness/providers/`: the sandbox service behind one interface, chosen by `DEV_ENV_PROVIDER`; `modal/` is the provider in use, `docker-sandboxes/` (local, Docker Sandboxes) and `docker/` (local, plain Docker containers with a key-holding proxy) are built but have never run against the real thing (the retired Vercel Sandbox provider is in `legacy/dev-environment-vercel/`)
 - `services/harness/preview/renderer.tsx`: live preview iframe (`preview/app.ts` is its only link to the app)
 - `app/api/chat/route.ts` → `ai/tools/harness-interface.ts` → `runAgent()`: chat → opencode (`ai/tools/harness-prompt.ts` builds what it is told)
 - `components/chat/changes-dialog.tsx`: review, publish, discard

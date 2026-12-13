@@ -352,6 +352,12 @@ class ModalDevSandbox implements DevSandbox {
 		if (files.length === 0) {
 			return;
 		}
+		// Nothing asks Modal for a private file (it gives no hostApp, so no
+		// tool server config is written here); refused rather than written
+		// readable by all.
+		if (files.some((file) => file.private)) {
+			throw new Error("Private files are not written on Modal.");
+		}
 		const folders = [...new Set(files.map((file) => path.posix.dirname(file.path)))];
 		const made = await this.runCommand({ cmd: "mkdir", args: ["-p", ...folders] });
 		if (made.exitCode !== 0) {
@@ -364,6 +370,13 @@ class ModalDevSandbox implements DevSandbox {
 			WRITE_TIMEOUT_MS,
 			`writing ${file.path}`
 		)));
+	}
+
+
+	// A Modal sandbox has no way to the app on the host: its runs get no
+	// tool servers (runAgent's toolServers are left out, with a note).
+	async hostApp() {
+		return null;
 	}
 
 

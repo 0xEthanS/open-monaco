@@ -1,7 +1,7 @@
 // @/services/harness/steps/run-lock.ts
 //
 // The run lock: one change at a time per site (an agent run, a publish, a
-// discard, an undo, a direct edit). Taking, reading, reclaiming a dead one,
+// discard, an undo, loading a version, a direct edit). Taking, reading, reclaiming a dead one,
 // and releasing it.
 
 import "server-only";
@@ -9,7 +9,8 @@ import "server-only";
 import { AGENT_RUN_BUDGET_MS, RUN_LOCK_GRACE_MS, RUN_LOCK_STALE_MS } from "../config";
 import { RUN_LOCK } from "../constants";
 import type { DevSandbox } from "../providers/types";
-import { agentIsBusy, stopAgent } from "./opencode";
+import { isAgentLockOwner } from "../run-lock-owner";
+import { agentIsBusy, stopAgent } from "./agent";
 import { recordCopySoon } from "./recorded-copy";
 import { restoreCheckpoint } from "./run-checkpoint";
 import { noteEvent } from "./sandbox";
@@ -57,12 +58,11 @@ export async function readRunLock(sandbox: DevSandbox) {
 }
 
 
-// Publish, Discard, undo / redo ("history"), a direct text edit ("edit"),
-// blog writes and Stop & restore hold the lock without an agent session
-// behind them. Every other owner is an agent run (a chat id).
-export function isAgentLockOwner(owner: string) {
-	return owner !== "publish" && owner !== "discard" && owner !== "history" && owner !== "edit" && owner !== "stop" && !owner.startsWith("blog:");
-}
+// Publish, Discard, undo / redo ("history"), loading a version ("version"),
+// a direct text edit ("edit"), blog writes and Stop & restore hold the lock
+// without an agent session behind them. Every other owner is an agent run
+// (a chat id). The names are listed once, in run-lock-owner.ts.
+export { isAgentLockOwner };
 
 
 // A lock is only as good as the request that took it. If that request was

@@ -1,5 +1,7 @@
 // @/services/harness/types.ts
 
+import type { RunLockActivity } from "./run-lock-owner";
+
 
 
 
@@ -23,6 +25,7 @@ export type DevEnvironmentStartNote = {
 
 export type DevEnvironmentInfo = {
 	sandboxName: string;
+	// "" when the project has no preview (HARNESS_PROJECT=files).
 	previewUrl: string;
 	changedFiles: string[];
 	sync: SyncResult;
@@ -75,6 +78,23 @@ export type AgentRunResult = {
 };
 
 
+// An extra tool server for one agent run (runAgent's toolServers): an MCP
+// server over HTTP that the app serves on itself.
+//   name     what the agent knows it by; its tools are mcp__<name>__<tool>.
+//            Lower-case letters, digits and "-".
+//   path     its path on the app, under TOOL_SERVER_PATH_PREFIX (config.ts).
+//            The harness puts it after the address the sandbox reaches the
+//            app at (the provider's hostApp).
+//   headers  sent with every request to it (its own credential). They go
+//            into a file in the sandbox's home, never on a command line or
+//            in a log.
+export type ToolServer = {
+	name: string;
+	path: string;
+	headers?: Record<string, string>;
+};
+
+
 // One of the site's menus, as content/menus.json keeps it: the page tree
 // nests pages the way the main one does.
 export type SiteMenuItem = {
@@ -99,12 +119,60 @@ export type MenuPlace = {
 
 // Loading an earlier published version into the editor (loadSiteVersion).
 // `files` is how many files now differ from the live site: 0 means the
-// version loaded is the same as what is live.
+// version loaded is the same as what is live. For a folder of files
+// (HARNESS_PROJECT=files), going back to a saved version: `files` is how
+// many files now differ from the last saved version.
 export type LoadVersionResult = {
 	loaded: true;
 	files: number;
 	// "12 Nov 2026", the version's date; "" when it could not be read.
 	day: string;
+};
+
+
+
+// A saved version of a project that is a folder of files
+// (HARNESS_PROJECT=files; listVersions, project-versions.ts). The first
+// four are the site's version list's own (SiteVersion in
+// services/ci-cd/lib/site-history.ts), so a caller can treat both alike:
+//   sha      -> the commit's full id; what loadSiteVersion and the reads take
+//   title    -> the first line of the version's message
+//   date     -> ISO date it was saved
+//   current  -> the version main is at now (the last one saved)
+//   files    -> names of the files this version changed, at most
+//               FILES_VERSION_FILES_SHOWN; moreFiles counts the rest
+export type ProjectVersion = {
+	sha: string;
+	title: string;
+	date: string;
+	current: boolean;
+	files: string[];
+	moreFiles: number;
+};
+
+
+// A page of them, newest first. `next` is what to pass as `from` for the
+// older ones, or null when there are none (the site's list has the same).
+export type ProjectVersionsPage = {
+	versions: ProjectVersion[];
+	next: number | null;
+};
+
+
+// What a saved version holds (readVersionFiles): every file's path, at most
+// FILES_VERSION_TREE_MAX of them (truncated says there were more).
+export type ProjectVersionFiles = {
+	sha: string;
+	files: string[];
+	truncated: boolean;
+};
+
+
+// One file's text as a saved version has it (readVersionFile).
+export type ProjectVersionFile = {
+	sha: string;
+	path: string;
+	text: string;
 };
 
 
@@ -128,12 +196,51 @@ export type BlogResult<T> =
 
 
 // Whether something holds a site's working copy right now, and what:
-// an agent change, a publish, a discard, a blog write or a stop.
+// an agent change, a publish (a folder of files: a save), a discard, an
+// undo or redo, loading a version (going back to a saved one), a direct
+// edit, a blog write or a stop (run-lock-owner.ts names them).
 export type RunStatus = {
 	busy: boolean;
-	activity?: "change" | "publish" | "discard" | "history" | "edit" | "blog" | "stop";
+	activity?: RunLockActivity;
 	// How long it has been going.
 	seconds?: number;
+};
+
+
+
+// What the coding agent has done so far in a run, as plain events a page can
+// show while it waits (getRunProgress in flows/progress.ts). Never a tool's
+// input body, a file's contents, a thinking block or anything key-shaped.
+//   text         the agent's own words (trimmed, cut short)
+//   tool         a tool call: Read/Edit/Write -> the file (relative to the
+//                project), Bash -> the command, Skill -> the skill's name,
+//                anything else -> the tool's name only
+//   tool-result  whether that call worked; refused: the permission rules
+//                said no (show it as "refused: Bash git push")
+//   done         the run's result line: ok false when it ended in an error
+// id: the tool call's id, the same on a call and its result, so a page can
+// pair them across polls. sub: the call was made by a sub-agent the agent
+// started (its own words are left out).
+export type RunProgressEvent =
+	| { kind: "text"; text: string }
+	| { kind: "tool"; tool: string; target?: string; id?: string; sub?: true }
+	| { kind: "tool-result"; tool?: string; target?: string; ok: boolean; refused?: true; id?: string; sub?: true }
+	| { kind: "done"; ok: boolean };
+
+
+// One poll's answer. Pass `next` back as `after` on the next poll.
+//   available  false: there is nothing to follow (no running sandbox, no run
+//              yet, or an agent whose progress can't be read); reason says why
+//   running    the agent's process is working on this session right now
+//   startedAt  when this session's latest run started (ms), if known
+export type RunProgress = {
+	available: boolean;
+	reason?: string;
+	running: boolean;
+	sessionId?: string;
+	events: RunProgressEvent[];
+	next: number;
+	startedAt?: number;
 };
 
 

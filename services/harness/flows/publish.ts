@@ -1,15 +1,18 @@
 // @/services/harness/flows/publish.ts
 //
 // The unpublished changes: list them, publish them to main, or discard them.
+// For a folder of files (HARNESS_PROJECT=files) Publish saves a version in
+// the folder's own repository instead (project-versions.ts).
 
 import "server-only";
 
-import { APP_DIR, PUBLISH_TRAILER } from "../config";
+import { APP_DIR, projectKind, PUBLISH_TRAILER } from "../config";
 import { AGENT_BUSY_MESSAGE, DEV_ENV_STOPPED_MESSAGE, MAX_DIFF_CHARS } from "../constants";
 import { PAGE_SEO_HELPER } from "../helpers/page-seo";
 import { devSandboxes } from "../providers";
 import { checkBeforePublish, listChangedFiles, restoreProtectedPaths, syncWithMain } from "../steps/git";
 import { alignHistory, historySafe, recordHistoryStep } from "../steps/history";
+import { saveVersion } from "../steps/project-versions";
 import { runHelper } from "../steps/run-helper";
 import { acquireRunLock, releaseRunLock } from "../steps/run-lock";
 import { getDevSandbox, getRunningSandbox, noteEvent } from "../steps/sandbox";
@@ -58,6 +61,14 @@ export async function getChanges(repoName: string): Promise<DevEnvironmentChange
 
 // Commit everything and push straight to main -- the equivalent of
 // `git push` on a laptop, which hands over to the Vercel CI/CD pipeline.
+//
+// A folder of files (HARNESS_PROJECT=files) has nowhere to push to: the
+// same lock is taken, and everything changed is committed to main in the
+// folder's own repository as a saved version (saveVersion), `message` its
+// label. No sync, build check or push, and nothing leaves the sandbox. As
+// after a Publish, the changed-file list and Discard then measure from the
+// new commit, and the undo steps stay as they are (Undo can still go back
+// past it, as an unsaved change).
 export async function publish(repoName: string, message: string): Promise<PublishResult> {
 
 
@@ -72,6 +83,16 @@ export async function publish(repoName: string, message: string): Promise<Publis
 
 
 	try {
+
+
+		// The working copy as it is now is the timeline's current step, so
+		// the step the version saves is the one marked as saved (`published`
+		// in getHistory). Files edited from outside the app become a step of
+		// their own here, as before any change.
+		if (projectKind() === "files") {
+			await historySafe(() => alignHistory(sandbox));
+			return await saveVersion(sandbox, message);
+		}
 
 
 		const sync = await syncWithMain(sandbox);

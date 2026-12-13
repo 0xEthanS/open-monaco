@@ -37,6 +37,24 @@ export type DevCommand = {
 export type DevFile = {
 	path: string;
 	content: string | Uint8Array;
+	// The content carries a credential (a tool server's token): the provider
+	// writes it readable by its owner only, and never puts it in a command's
+	// arguments on the way (where `ps` and logs would show it). A provider
+	// that cannot do both refuses the file.
+	private?: boolean;
+};
+
+
+
+
+// How a command inside a sandbox reaches the app on the host (hostApp).
+//   url      the app's root as the sandbox sees it, no trailing slash:
+//            "<url>/api/x" reaches the app's /api/x
+//   headers  what every request to it must carry on the way (a proxy's
+//            token); added as they are, never logged
+export type DevHostApp = {
+	url: string;
+	headers: Record<string, string>;
 };
 
 
@@ -110,6 +128,15 @@ export interface DevSandbox {
 	// The public address of one of the sandbox's ports ("https://…", no
 	// trailing slash). Throws when the port is not served.
 	domain(port: number): string;
+
+
+	// How a command in the sandbox reaches the app on the host, for the
+	// run's extra tool servers (runAgent's toolServers). Only the paths
+	// under TOOL_SERVER_PATH_PREFIX (config.ts) need to work. null, or no
+	// method at all: the sandbox cannot reach the app, and tool servers are
+	// left out of its runs with a note. Only the plain Docker provider has
+	// one (its proxy's /host/ route).
+	hostApp?(): Promise<DevHostApp | null>;
 
 
 	stop(): Promise<void>;

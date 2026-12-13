@@ -10,7 +10,7 @@ import { CHECKPOINT } from "../constants";
 import type { DevSandbox } from "../providers/types";
 import type { AgentRunResult } from "../types";
 import { listChangedFiles } from "./git";
-import { type RunCostTracker, stopAgent } from "./opencode";
+import { type RunCostTracker, stopAgent } from "./agent";
 import { dropCheckpoint, restoreCheckpoint, restoreCheckpointOrNote } from "./run-checkpoint";
 import { type GuardBefore, runGuard } from "./run-guard";
 import type { AgentRunRecord } from "./run-record";

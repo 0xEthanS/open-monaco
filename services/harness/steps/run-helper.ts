@@ -6,7 +6,7 @@
 import "server-only";
 
 import { defer } from "../app";
-import { APP_DIR, PREVIEW_PORT, TOOLS_DIR } from "../config";
+import { APP_DIR, PREVIEW_PORT, projectKind, TOOLS_DIR } from "../config";
 import { RUN_LOCK, USE_MARK } from "../constants";
 import { devSandboxes } from "../providers";
 import type { DevSandbox } from "../providers/types";
@@ -102,7 +102,16 @@ export async function runHelper<T>(
 //
 // The look at the sandbox is the provider's inspectRunning, which can never
 // wake one that has already stopped.
+//
+// Not for a folder of files (HARNESS_PROJECT=files): it has no preview
+// proxy, so the check would always read "no editor here" and stop the
+// sandbox under an editor that is using it (an undo runs a helper).
 function restWhenUnused(sandboxName: string, stamp: string) {
+
+
+	if (projectKind() === "files") {
+		return;
+	}
 
 
 	const check = async () => {

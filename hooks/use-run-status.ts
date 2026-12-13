@@ -13,7 +13,7 @@ import { fetcher } from "@/lib/utils";
 // costs nothing.
 export type RunStatus = {
 	busy: boolean;
-	activity?: "change" | "publish" | "discard" | "history" | "edit" | "blog" | "stop";
+	activity?: "change" | "publish" | "discard" | "history" | "version" | "edit" | "blog" | "stop";
 	seconds?: number;
 };
 

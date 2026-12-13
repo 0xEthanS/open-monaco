@@ -3,7 +3,9 @@
 // Loading an earlier published version of a site into the editor (the
 // "Version history" dialog). The list of versions comes from GitHub
 // (services/ci-cd/lib/site-history.ts); this file is the part that runs in
-// the working copy.
+// the working copy. A folder of files goes back to one of its saved
+// versions with the same script (see loadVersionScript and
+// project-versions.ts).
 //
 // Loading a version makes the editable part of the working copy match that
 // commit. It is an unpublished change like any other: main and the live site
@@ -54,7 +56,15 @@ export const VERSION_REQUIRED_ROOTS = ["app"];
 //
 // `roots` are plain relative paths (EDITABLE_PATHS in config.ts, which are
 // cleaned there).
-export function loadVersionScript(appDir: string, sha: string, roots: string[]) {
+//
+// A folder of files (HARNESS_PROJECT=files, project-versions.ts) has no
+// origin: its versions are its own branch main ("refs/heads/main"), and
+// the whole folder is loaded (roots ["."]). Ignored files are left alone
+// there too.
+export const VERSION_MAIN_SITE = "origin/main";
+export const VERSION_MAIN_FILES = "refs/heads/main";
+
+export function loadVersionScript(appDir: string, sha: string, roots: string[], main: typeof VERSION_MAIN_SITE | typeof VERSION_MAIN_FILES = VERSION_MAIN_SITE) {
 
 	if (!isCommitSha(sha)) {
 		throw new Error("Not a commit id.");
@@ -63,7 +73,7 @@ export function loadVersionScript(appDir: string, sha: string, roots: string[]) 
 	return [
 		`cd ${appDir} || exit 1`,
 		`git cat-file -e ${sha}^{commit} 2>/dev/null || exit ${VERSION_NOT_FOUND}`,
-		`git merge-base --is-ancestor ${sha} origin/main 2>/dev/null || exit ${VERSION_NOT_ON_MAIN}`,
+		`git merge-base --is-ancestor ${sha} ${main} 2>/dev/null || exit ${VERSION_NOT_ON_MAIN}`,
 		// A version from another layout (see VERSION_REQUIRED_ROOTS): the
 		// site has the folder now and the version does not.
 		...VERSION_REQUIRED_ROOTS.filter((root) => roots.includes(root)).map((root) =>

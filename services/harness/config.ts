@@ -16,6 +16,94 @@ import { createHmac } from "node:crypto";
 export const GITHUB_ORG = process.env.GITHUB_ORGANIZATION || "PawPawLabs";
 
 
+// Which service runs the sandboxes (providers/index.ts uses the answer).
+// Unset or empty is Modal. "docker-sandboxes" runs them on this machine with
+// Docker Sandboxes (`sbx`); that provider has not yet run against a real sbx.
+// "docker" runs them on this machine in plain containers (the `docker` CLI);
+// not yet run against a real Docker either. Anything else is
+// a mistake in the settings, so it throws instead of quietly picking one.
+// Read on every call, not once, so a test can change it.
+export type DevSandboxProviderName = "modal" | "docker-sandboxes" | "docker";
+
+export function devSandboxProviderName(): DevSandboxProviderName {
+	const value = (process.env.DEV_ENV_PROVIDER ?? "").trim();
+	if (value === "" || value === "modal") {
+		return "modal";
+	}
+	if (value === "docker-sandboxes") {
+		return "docker-sandboxes";
+	}
+	if (value === "docker") {
+		return "docker";
+	}
+	throw new Error(`DEV_ENV_PROVIDER is "${value}". It must be "modal" (the default), "docker-sandboxes" or "docker".`);
+}
+
+
+// Which coding agent runs in the sandbox (steps/agent.ts uses the answer).
+// Unset or empty is opencode, as before. "claude-code" runs the `claude`
+// program already in the sandbox (Docker Sandboxes), one headless run per
+// prompt (steps/claude-code.ts). Anything else throws, like the provider
+// name above. Read on every call, not once, so a test can change it.
+export type AgentName = "opencode" | "claude-code";
+
+export function agentName(): AgentName {
+	const value = (process.env.HARNESS_AGENT ?? "").trim();
+	if (value === "" || value === "opencode") {
+		return "opencode";
+	}
+	if (value === "claude-code") {
+		return "claude-code";
+	}
+	throw new Error(`HARNESS_AGENT is "${value}". It must be "opencode" (the default) or "claude-code".`);
+}
+
+
+// What a project is (steps/setup.ts, steps/processes.ts, steps/git.ts and
+// the agent's rules read the answer). Unset or empty is "website", as
+// before: a GitHub repository with a Next.js site, cloned, installed and
+// previewed. "files" is just a folder of files: no repository to clone or
+// publish to, no packages, no dev server and no preview. Its working copy
+// gets a local git repository of its own on first open, so checkpoints,
+// changed files and undo work as they do for a site. Anything else throws,
+// like the provider name above. Read on every call, not once, so a test can
+// change it.
+export type ProjectKind = "website" | "files";
+
+export function projectKind(): ProjectKind {
+	const value = (process.env.HARNESS_PROJECT ?? "").trim();
+	if (value === "" || value === "website") {
+		return "website";
+	}
+	if (value === "files") {
+		return "files";
+	}
+	throw new Error(`HARNESS_PROJECT is "${value}". It must be "website" (the default) or "files".`);
+}
+
+
+// Claude Code's model (its --model flag): an alias such as "sonnet" or a
+// full model name. Unset: no flag, so Claude Code uses its own default.
+export function claudeCodeModel(): string | undefined {
+	return (process.env.CLAUDE_CODE_MODEL ?? "").trim() || undefined;
+}
+
+
+// Claude Code's --max-turns (agentic turns per run). Unset: no flag, no
+// limit; the run budget (AGENT_RUN_BUDGET_MS) still ends a run.
+export function claudeCodeMaxTurns(): number | undefined {
+	const value = (process.env.CLAUDE_CODE_MAX_TURNS ?? "").trim();
+	if (value === "") {
+		return undefined;
+	}
+	const turns = Number(value);
+	if (!Number.isInteger(turns) || turns < 1) {
+		throw new Error(`CLAUDE_CODE_MAX_TURNS is "${value}". It must be a whole number above 0, or unset.`);
+	}
+	return turns;
+}
+
+
 // Filesystem layout inside the sandbox. The repo is cloned into APP_DIR; the
 // harness tools live next to it (outside the git working tree).
 export const APP_DIR = "/vercel/sandbox/app";
@@ -27,6 +115,14 @@ export const OPENCODE_BIN = `${HOME_DIR}/.opencode/bin/opencode`;
 // config format (`permission: { question: "deny" }`); "latest" changed under
 // us between sandboxes. Raise it on purpose, after trying the new release.
 export const OPENCODE_VERSION = process.env.OPENCODE_VERSION || "1.19.6";
+
+
+// Extra tool servers for a run (runAgent's toolServers) are served by the
+// app itself, under this one path prefix. It is the only part of the app a
+// sandbox can reach: the plain Docker proxy forwards its /host/ route here
+// and nowhere else (providers/docker/proxy.ts), and a tool server whose path
+// is not under it is left out of the run, with a note.
+export const TOOL_SERVER_PATH_PREFIX = "/api/projects/tools/";
 
 
 // Ports. Only PREVIEW_PORT and OPENCODE_PORT are exposed publicly.
@@ -173,6 +269,31 @@ export const AGENT_SHELL_ALLOWED = [
 	"npx tsc*",
 	"npm run lint*",
 	"npm run typecheck*",
+];
+
+
+// ---- What the agent may change in a project that is a folder of files ----
+// (HARNESS_PROJECT=files.) Every file in the working copy except .git, so
+// none of the lists above apply. The shell is git's read-only views and
+// nothing else: the agent reads, searches and edits with its own tools.
+// None of these may write a file or read one outside the folder (see
+// claudeCodeFilesToolRules, which refuses git's --output and --no-index and
+// any absolute path, "..", "~" or "$" in a git command).
+// Claude Code's form, "<command> *": the space before the * is part of the
+// rule and a trailing " *" also matches the bare command
+// (https://code.claude.com/docs/en/permissions, "Wildcard patterns"). Only
+// these forms are allowed, so a model's `git -C <dir> status` or `cd <dir>
+// && git status` is refused: FILES_AGENT_SHELL_NOTE tells it to write the
+// plain form.
+export const FILES_AGENT_SHELL_ALLOWED = [
+	"git status *",
+	"git diff *",
+	"git log *",
+	"git show *",
+	"git --no-pager status *",
+	"git --no-pager diff *",
+	"git --no-pager log *",
+	"git --no-pager show *",
 ];
 
 

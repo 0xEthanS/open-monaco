@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { APP_DIR, EDITABLE_PATHS, PROTECTED_PATHS, SERVER_CODE_PATHS, TOOLS_DIR } from "../config";
+import { APP_DIR, EDITABLE_PATHS, projectKind, PROTECTED_PATHS, SERVER_CODE_PATHS, TOOLS_DIR } from "../config";
 import { LOCKFILES } from "../constants";
 import type { DevSandbox } from "../providers/types";
 import type { SyncResult } from "../types";
@@ -54,7 +54,13 @@ function isUnder(name: string, roots: string[]) {
 }
 
 
+// A folder of files (HARNESS_PROJECT=files) has no such rule: the agent may
+// change any file in it, and .git (the only thing off limits) never shows
+// in `git status`, so nothing is put back.
 function isProtected(file: string) {
+	if (projectKind() === "files") {
+		return false;
+	}
 	// A staged rename is listed as "old -> new"; either side counts.
 	return file.split(" -> ").some((name) =>
 		isUnder(name, PROTECTED_PATHS) || isUnder(name, SERVER_CODE_PATHS) || !isUnder(name, EDITABLE_PATHS)
@@ -161,7 +167,16 @@ export async function checkBeforePublish(sandbox: DevSandbox): Promise<{ ok: tru
 // Pull main into the working copy, like `git pull` on a laptop. Uncommitted
 // work is kept. If main changed a file the user also changed, nothing is
 // touched and the conflict is reported instead.
+//
+// A folder of files (HARNESS_PROJECT=files) has no main to pull: its own
+// repository is the only one (project-files.ts), so there is never anything
+// new, and nothing is fetched.
 export async function syncWithMain(sandbox: DevSandbox): Promise<SyncResult> {
+
+
+	if (projectKind() === "files") {
+		return { status: "up-to-date", message: "A folder of files has no remote to sync with." };
+	}
 
 
 	await shOrThrow(sandbox, "git fetch", `cd ${APP_DIR} && git fetch -q origin main`);

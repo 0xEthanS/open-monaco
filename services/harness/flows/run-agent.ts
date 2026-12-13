@@ -8,19 +8,18 @@
 
 import "server-only";
 
-import { NEXT_PORT } from "../config";
 import { listChangedFiles, restoreProtectedPaths, syncBeforeRun } from "../steps/git";
 import { alignHistory, historyNote, historySafe, recordRunStep } from "../steps/history";
-import { getOrCreateSession, readAgentReply, sendPrompt, trackRunCost } from "../steps/opencode";
+import { getOrCreateSession, readAgentReply, sendPrompt, trackRunCost } from "../steps/agent";
 import { ensureProcesses } from "../steps/processes";
 import { dropCheckpoint, restoreCheckpointOrNote, takeRunCheckpoint } from "../steps/run-checkpoint";
 import { cancelledBeforeStart, revertRun, stoppedByUser, timedOut } from "../steps/run-end";
-import { checkRunAfter, type GuardBefore, runGuard } from "../steps/run-guard";
+import { checkRunAfter, guardBeforeRun } from "../steps/run-guard";
 import { acquireRunLock, lockOwnerFor, releaseRunLock, runLockState } from "../steps/run-lock";
 import { closeRunRecord, openRunRecord, reportBusy } from "../steps/run-record";
 import { getDevSandbox, noteEvent } from "../steps/sandbox";
 import { ensureSetup } from "../steps/setup";
-import type { AgentRunResult } from "../types";
+import type { AgentRunResult, ToolServer } from "../types";
 
 
 
@@ -40,6 +39,7 @@ export async function runAgent(
 		userId,
 		guard = true,
 		history,
+		toolServers = [],
 	}: {
 		repoName: string;
 		chatId: string;
@@ -52,6 +52,11 @@ export async function runAgent(
 		// Check the site after the run and undo the run if it broke something
 		// (helpers/run-guard.ts). Callers with checks of their own turn it off.
 		guard?: boolean;
+		// Extra tool servers the app serves for this run (types.ts's
+		// ToolServer). Claude Code only, and only where the sandbox can reach
+		// the app (the provider's hostApp); otherwise the run goes on without
+		// them and the log says why. None: the run is exactly as it always was.
+		toolServers?: ToolServer[];
 	}
 ): Promise<AgentRunResult> {
 
@@ -87,8 +92,8 @@ export async function runAgent(
 		const aligned = history === false ? null : await historySafe(() => alignHistory(sandbox));
 		// How the site is doing before the run, for the run guard to compare
 		// against afterwards. null: the guard could not run, so this run is
-		// not judged.
-		const before = guard ? await runGuard<GuardBefore>(sandbox, "before", { port: NEXT_PORT }) : null;
+		// not judged (always, for a folder of files: see guardBeforeRun).
+		const before = guard ? await guardBeforeRun(sandbox) : null;
 
 
 		// ==== The agent's session ====
@@ -105,7 +110,7 @@ export async function runAgent(
 		if (lockBeforeStart !== "ours") {
 			return await cancelledBeforeStart(sandbox, run, lockBeforeStart, { repoName, chatId });
 		}
-		const response = await sendPrompt(sandbox, sessionId, note ? `${note}\n\n${prompt}` : prompt);
+		const response = await sendPrompt(sandbox, sessionId, note ? `${note}\n\n${prompt}` : prompt, { toolServers });
 
 
 		// ==== How it ended ====

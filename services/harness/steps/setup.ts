@@ -6,6 +6,7 @@ import "server-only";
 
 import {
 	AGENT_SHELL_ALLOWED,
+	agentName,
 	APP_DIR,
 	EDITABLE_PATHS,
 	HOME_DIR,
@@ -14,11 +15,13 @@ import {
 	PROTECTED_PATHS,
 	PUBLISH_AUTHOR_EMAIL,
 	PUBLISH_AUTHOR_NAME,
+	projectKind,
 	repoUrlFor,
 	SERVER_CODE_PATHS,
 	TOOLS_DIR,
 } from "../config";
 import { OPENCODE_INSTALL, SESSIONS_DIR, SETUP_LOCK, SETUP_MARKER } from "../constants";
+import { FILES_NEEDS_CLAUDE_CODE_MESSAGE, filesRepoInitScript } from "../project-files";
 import type { DevSandbox } from "../providers/types";
 import { sh, shOrThrow } from "./shell";
 
@@ -66,32 +69,63 @@ export async function ensureSetup(sandbox: DevSandbox, repoName: string) {
 		].join(" && "));
 
 
-		await shOrThrow(
-			sandbox,
-			"git clone",
-			`test -d ${APP_DIR}/.git || git clone -q ${repoUrlFor(repoName)} ${APP_DIR}`
-		);
+		if (projectKind() === "files") {
 
 
-		await installDependencies(sandbox);
+			// A folder of files (HARNESS_PROJECT=files): no clone, no packages,
+			// no preview to select in. Its own repository instead, so the
+			// checkpoint, changed files and undo have a HEAD to compare with
+			// (project-files.ts says what is and is not committed). No agent
+			// server runs for it, so only Claude Code can be its agent.
+			if (agentName() !== "claude-code") {
+				throw new Error(FILES_NEEDS_CLAUDE_CODE_MESSAGE);
+			}
+			await shOrThrow(
+				sandbox,
+				"git init (a folder of files)",
+				filesRepoInitScript(APP_DIR, { name: PUBLISH_AUTHOR_NAME, email: PUBLISH_AUTHOR_EMAIL })
+			);
 
 
-		// Selection tools live outside the repo so they never show up in git.
-		await shOrThrow(
-			sandbox,
-			"Install react-grab",
-			`cd ${TOOLS_DIR} && (test -f package.json || echo '{"private":true}' > package.json) && npm install --no-audit --no-fund --silent react-grab && test -f node_modules/react-grab/dist/index.global.js`
-		);
+		} else {
 
 
-		await shOrThrow(
-			sandbox,
-			"Install opencode",
-			`${OPENCODE_INSTALL} && ${OPENCODE_BIN} --version`
-		);
+			await shOrThrow(
+				sandbox,
+				"git clone",
+				`test -d ${APP_DIR}/.git || git clone -q ${repoUrlFor(repoName)} ${APP_DIR}`
+			);
 
 
-		await writeOpencodeConfig(sandbox);
+			await installDependencies(sandbox);
+
+
+			// Selection tools live outside the repo so they never show up in git.
+			await shOrThrow(
+				sandbox,
+				"Install react-grab",
+				`cd ${TOOLS_DIR} && (test -f package.json || echo '{"private":true}' > package.json) && npm install --no-audit --no-fund --silent react-grab && test -f node_modules/react-grab/dist/index.global.js`
+			);
+
+
+		}
+
+
+		// Claude Code (HARNESS_AGENT=claude-code) comes with the sandbox, and
+		// takes its settings as flags on each run (steps/claude-code-args.ts):
+		// nothing to install or write, only a check that it is there.
+		if (agentName() === "opencode") {
+			await shOrThrow(
+				sandbox,
+				"Install opencode",
+				`${OPENCODE_INSTALL} && ${OPENCODE_BIN} --version`
+			);
+
+
+			await writeOpencodeConfig(sandbox);
+		} else {
+			await shOrThrow(sandbox, "Claude Code (`claude`) in the sandbox", "claude --version");
+		}
 
 
 		await sh(sandbox, `mkdir -p ${SESSIONS_DIR} && touch ${SETUP_MARKER}`);
@@ -158,7 +192,13 @@ export async function writeOpencodeConfig(sandbox: DevSandbox) {
 
 
 // Install with the repo's own lockfile so the working tree stays clean.
+// A folder of files (HARNESS_PROJECT=files) has no packages to install,
+// whatever files it holds (an undo that touches a package.json in it must
+// not start npm).
 export async function installDependencies(sandbox: DevSandbox) {
+	if (projectKind() === "files") {
+		return;
+	}
 	await shOrThrow(sandbox, "Install dependencies", [
 		`cd ${APP_DIR}`,
 		`if [ -f package-lock.json ]; then npm ci --no-audit --no-fund --silent || (npm install --no-audit --no-fund --silent && git checkout -- package-lock.json);`,
